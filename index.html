@@ -503,7 +503,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
     <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="bkauto" style="width:auto"> Scarica il file ogni giorno al primo accesso</label>
   </div>
   <div class="card"><div class="k" style="margin-bottom:6px">Copie automatiche (ultimi 14 giorni)</div><div class="hint">Salvate da sole nel telefono, una al giorno, appena apri l'app.</div><div id="bklist"></div></div>
-  <div class="card"><div class="k" style="margin-bottom:6px">Spese Tasse dal commercialista</div><div class="hint">Sostituisce tutte le spese della voce \u00abTasse\u00bb con i 12 F24 ricevuti via email nel 2026, con la data dell\u2019email, l\u2019importo e la descrizione. Si fa una volta sola.</div><button id="f24fix" style="margin-top:10px">Sostituisci le spese Tasse</button></div>
+  <div class="card"><div class="k" style="margin-bottom:6px">Spese Tasse e Commercialista</div><div class="hint">Sostituisce le spese \u00abTasse\u00bb con i 12 F24 e tutte le spese del commercialista con le 4 parcelle proforma ricevute via email nel 2026 (data dell\u2019email, importo, descrizione). Si fa una volta sola.</div><button id="f24fix" style="margin-top:10px">Aggiorna spese Tasse e Commercialista</button></div>
   <div class="card"><div class="k" style="margin-bottom:6px">Ripristina da un file</div><input type="file" id="bkfile" accept=".json,application/json"><div class="hint">Aggiunge i dati mancanti, senza cancellare quelli presenti.</div></div>
 </section>
 
@@ -2051,15 +2051,24 @@ function renderSpese(){
   ml.forEach(function(x){lc.appendChild(entryRow(x,true))});C.appendChild(lc);
 }
 var F24C=[['2026-02-06',314.90,'F24 · INAIL autoliquidazione (scad. 16/02)'],['2026-02-06',725.52,'F24 · INPS contributi fissi 2025 (scad. 16/02)'],['2026-02-23',16,'F24 · Bollo fatture elettroniche IV trim. 2025 (scad. 28/02)'],['2026-05-05',735.37,'F24 · INPS contributi fissi (scad. 18/05)'],['2026-05-22',4,'F24 · Bollo fatture elettroniche I trim. 2026 (scad. 31/05)'],['2026-06-15',53,'F24 · Diritto camerale 2026 (scad. 30/06)'],['2026-06-24',6913.95,'F24 · Imposta sostitutiva saldo 2025 + 1° acconto 2026 e INPS sul reddito (scad. 20/07)'],['2026-07-29',735.37,'F24 · INPS contributi fissi (scad. 20/08)'],['2026-09-21',14,'F24 · Bollo fatture elettroniche II trim. 2026 (scad. 30/09)'],['2026-11-06',735.37,'F24 · INPS contributi fissi (scad. 16/11)'],['2026-11-13',4216.95,'F24 · 2° acconto imposta sostitutiva e INPS acconto (scad. 30/11)'],['2026-11-13',12,'F24 · Bollo fatture elettroniche III trim. 2026 (scad. 30/11)']];
-$('f24fix').onclick=function(){
-  if(imps.indexOf('f24-comm-2026')>=0){status('Operazione già eseguita');return}
-  var old=entries.filter(function(e){return e.t==='spesa'&&e.cat==='Tasse'}),oT=old.reduce(function(a,e){return a+e.a},0),nT=F24C.reduce(function(a,r){return a+r[1]},0);
-  askConfirm('Sostituire le spese Tasse?',['Vengono eliminate '+old.length+' spese Tasse ('+eur.format(oT)+') e inserite '+F24C.length+' voci dagli F24 del commercialista ('+eur.format(nT)+').','Prima scarica un backup se vuoi poter tornare indietro.'],function(){
-    old.forEach(function(e){try{ATT.del(e.id)}catch(x){}});
-    var ids={};old.forEach(function(e){ids[e.id]=1});entries=entries.filter(function(e){return !ids[e.id]});
-    if(cats.indexOf('Tasse')<0)cats.push('Tasse');
-    F24C.forEach(function(r,i){entries.push({id:Date.now()+i,t:'spesa',d:r[0],n:r[2],a:r[1],cat:'Tasse'})});
-    imps.push('f24-comm-2026');save();render();status('Fatto: '+F24C.length+' F24 inseriti, '+old.length+' voci rimosse')})};
+var PFC=[['2026-03-05',765.09,'Parcella commercialista (proforma n. 661 del 31/12/25) · contabilità 2025, registri e supporti 2025, liquidazione acconto tasse, bollo virtuale e F24'],['2026-05-22',342.58,'Parcella commercialista (proforma n. 89 del 31/03/26) · elaborazioni forfettario 2025, DURC, firma digitale, bollo virtuale e F24, mod. 10SM 2026'],['2026-09-01',234.73,'Parcella commercialista (proforma n. 248 del 30/06/26) · richiesta patente a crediti, DURC, diritto camerale, bollo virtuale e F24'],['2026-11-20',236,'Parcella commercialista (proforma n. 546 del 30/09/26) · bollo virtuale II trim., F24 on-line, mod. Redditi e invio telematico']];
+function tasseFix(){
+  var doT=imps.indexOf('f24-comm-2026')<0,doC=imps.indexOf('comm-2026')<0;
+  if(!doT&&!doC){status('Operazione già eseguita');return}
+  var isC=function(e){return e.t==='spesa'&&(e.cat==='Commercialista'||/commercialist|consulenti associati|parcella|proforma|notula/i.test(e.n||''))};
+  var oldT=doT?entries.filter(function(e){return e.t==='spesa'&&e.cat==='Tasse'}):[],oldC=doC?entries.filter(function(e){return isC(e)&&!(doT&&e.cat==='Tasse')}):[];
+  var sum=function(l){return l.reduce(function(a,e){return a+e.a},0)},ln=[];
+  if(doT)ln.push('Tasse: eliminate '+oldT.length+' voci ('+eur.format(sum(oldT))+'), inserite '+F24C.length+' F24 ('+eur.format(F24C.reduce(function(a,r){return a+r[1]},0))+').');
+  if(doC)ln.push('Commercialista: eliminate '+oldC.length+' voci ('+eur.format(sum(oldC))+'), inserite '+PFC.length+' parcelle ('+eur.format(PFC.reduce(function(a,r){return a+r[1]},0))+').');
+  ln.push('Hai già fatto il backup? Le voci eliminate non si recuperano.');
+  askConfirm('Aggiornare le spese?',ln,function(){
+    var del=oldT.concat(oldC),ids={};del.forEach(function(e){ids[e.id]=1;try{ATT.del(e.id)}catch(x){}});
+    entries=entries.filter(function(e){return !ids[e.id]});
+    var k=0;
+    if(doT){if(cats.indexOf('Tasse')<0)cats.push('Tasse');F24C.forEach(function(r){entries.push({id:Date.now()+(k++),t:'spesa',d:r[0],n:r[2],a:r[1],cat:'Tasse'})});imps.push('f24-comm-2026')}
+    if(doC){if(cats.indexOf('Commercialista')<0)cats.push('Commercialista');PFC.forEach(function(r){entries.push({id:Date.now()+(k++),t:'spesa',d:r[0],n:r[2],a:r[1],cat:'Commercialista'})});imps.push('comm-2026')}
+    save();render();status('Fatto: '+del.length+' voci rimosse, '+k+' inserite')})}
+$('f24fix').onclick=tasseFix;
 $('ysel').onchange=function(){ysp=+this.value;renderSpese()};$('msel').onchange=function(){msp=+this.value;renderSpese()};
 var dsel='all';
 function nextM(k){var p=k.split('-'),d=new Date(+p[0],+p[1],1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
