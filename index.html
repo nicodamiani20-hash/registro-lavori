@@ -414,14 +414,16 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 </section>
 
 <section id="s2" style="display:none">
-  <div class="card">
+  <button class="pri" id="cnew" style="width:100%;margin:0 0 12px">+ Nuovo cliente</button>
+  <div class="card" id="ncard" style="display:none">
     <div class="k" style="margin-bottom:8px">Nuovo cliente</div>
     <input type="text" id="cn" placeholder="Nome cliente" maxlength="60">
     <input type="email" id="ce" placeholder="Email del cliente (facoltativa)" maxlength="100">
     <div class="row"><input type="number" id="cr" placeholder="Tariffa base al giorno €" inputmode="decimal" step="0.01" min="0"><input type="color" id="cc" aria-label="Colore"></div>
     <input type="number" id="ck" placeholder="Rimborso km in € al km (facoltativo)" inputmode="decimal" step="0.01" min="0">
-    <button class="pri" id="cadd">Aggiungi cliente</button>
+    <div class="row"><button class="pri" id="cadd">Aggiungi cliente</button><button id="ccan">Annulla</button></div>
   </div>
+  <div class="card"><div class="k" style="margin-bottom:6px">Recap per periodo</div><select id="cper" style="margin:0"></select></div>
   <div class="card"><div id="clist"></div></div>
 </section>
 
@@ -1260,7 +1262,19 @@ function renderCal(){
   var dl=$('dayL');dl.textContent='';
   if(sel){var xs=entries.filter(function(e){return e.d===sel});if(!xs.length)dl.appendChild(mk('div','empty','Nessun movimento.'));xs.forEach(function(x){dl.appendChild(entryRow(x,true))})}
 }
+var cyr='all';
+function cliRecap(c){
+  var inP=function(d){return cyr==='all'||d.slice(0,4)===cyr},js=entries.filter(function(e){return e.t==='lavoro'&&e.c===c.id&&inP(e.d)}),ids={};
+  var dd={},fat=0,km=0;js.forEach(function(e){ids[e.id]=1;dd[e.d]=1;fat+=e.a+(e.s||0)+kmv(e);km+=e.k||0});
+  entries.forEach(function(e){if(e.t==='spesa'&&e.bill&&e.w&&ids[e.w])fat+=e.a});
+  var nd=Object.keys(dd).length,g=mk('div');g.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin:8px 0 10px;padding:10px;border-radius:10px;background:rgba(127,127,127,.12)';
+  var f=function(n){return Math.round(n).toLocaleString('it-IT')};
+  stat(g,'Fatturato',eur.format(fat));stat(g,'Giorni lavorati',String(nd));stat(g,'Km totali',f(km)+' km');
+  stat(g,'Media al giorno',nd?eur.format(fat/nd):'\u2014');stat(g,'Km al giorno',nd?f(km/nd)+' km':'\u2014');stat(g,'Lavori',String(js.length?Object.keys(js.reduce(function(o,e){o[e.n||e.d]=1;return o},{})).length:0));
+  return g}
 function renderClients(){
+  var cs=$('cper'),yrs={};entries.forEach(function(e){if(e.t==='lavoro')yrs[e.d.slice(0,4)]=1});
+  cs.textContent='';var o0=document.createElement('option');o0.value='all';o0.textContent='Sempre';cs.appendChild(o0);Object.keys(yrs).sort().reverse().forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent='Anno '+y;cs.appendChild(o)});if(cyr!=='all'&&!yrs[cyr])cyr='all';cs.value=cyr;cs.onchange=function(){cyr=this.value;renderClients()};
   var L=$('clist');L.textContent='';
   if(!clients.length)L.appendChild(mk('div','empty','Nessun cliente ancora.'));
   clients.forEach(function(c){
@@ -1280,7 +1294,7 @@ function renderClients(){
     var nr=mk('div','row'),ni=mk('input'),ci=mk('input');
     ni.type='text';ni.maxLength=60;ni.placeholder='Nome cliente';ni.value=c.name;ci.type='color';ci.value=/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#888888';ci.style.cssText='width:56px;padding:2px;flex:0 0 56px';ci.setAttribute('aria-label','Colore');
     ni.onchange=ci.onchange=function(){var nm=ni.value.trim();if(!nm){status('Inserisci un nome');ni.value=c.name;return}if(clients.some(function(y){return y.id!==c.id&&y.name.toLowerCase()===nm.toLowerCase()})){status('Esiste già un cliente con questo nome');ni.value=c.name;return}c.name=nm;c.color=ci.value;dot.style.background=c.color;save();hd();status('Salvato')};
-    nr.appendChild(ni);nr.appendChild(ci);w.appendChild(nr);L.appendChild(w);
+    nr.appendChild(ni);nr.appendChild(ci);w.appendChild(nr);w.insertBefore(cliRecap(c),w.children[1]);L.appendChild(w);
   });
 }
 var NF=false;
@@ -1989,8 +2003,9 @@ $('cadd').onclick=function(){
   var n=$('cn').value.trim(),r=parseFloat($('cr').value);
   if(!n||!(r>=0)||$('cr').value===''){status('Inserisci nome e tariffa');return}
   clients.push({id:Date.now(),name:n,rate:Math.round(r*100)/100,color:$('cc').value,email:$('ce').value.trim(),kmr:Math.round((parseFloat($('ck').value)||0)*1000)/1000});
-  $('cn').value='';$('cr').value='';$('ce').value='';$('ck').value='';$('cc').value=PAL[clients.length%PAL.length];save();render();
+  $('cn').value='';$('cr').value='';$('ce').value='';$('ck').value='';$('cc').value=PAL[clients.length%PAL.length];$('ncard').style.display='none';$('cnew').style.display='';save();render();
 };
+$('cnew').onclick=function(){$('ncard').style.display='';$('cnew').style.display='none';$('cn').focus()};$('ccan').onclick=function(){$('ncard').style.display='none';$('cnew').style.display=''};
 function ready(en,cs,msg,ct){if(ct&&ct.length)cats=ct;var ei={},ci={};entries.forEach(function(x){ei[x.id]=1});en.forEach(function(x){if(!ei[x.id])entries.push(x)});clients.forEach(function(x){ci[x.id]=1});cs.forEach(function(x){if(!ci[x.id])clients.push(x)});$('cc').value=PAL[clients.length%PAL.length];
   var fx=false;entries.forEach(function(e){if(e.d.slice(0,4)==='2025'&&e.id<1795620000000){e.d='2026'+e.d.slice(4);fx=true}});
   status(msg);render();setAmt('pSel','pa');if(fx)save();autoSnap();if(!window.__ld&&isLastDay()){window.__ld=1;setTimeout(function(){status('Ultimo giorno del mese: rendiconti pronti in Rendiconto Mensile')},800)}}
