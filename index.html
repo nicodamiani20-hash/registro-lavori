@@ -100,7 +100,7 @@ body.mod .cell{border-radius:14px;border-color:rgba(255,255,255,.06);background:
 body.mod .cell .ev,body.mod .cell>div:not(:first-child){border-radius:8px}
 body.mod button,body.mod input,body.mod select{border-radius:12px}
 body.mod button.pri{border-radius:14px;padding:12px;box-shadow:0 2px 7px rgba(63,130,246,.2)}
-body.mod #fab{border-radius:50%!important;width:60px;height:60px;box-shadow:0 3px 10px rgba(63,130,246,.3)}
+body.mod #fab,body.mod #cfab{border-radius:50%!important;width:60px;height:60px;box-shadow:0 3px 10px rgba(63,130,246,.3)}
 body.mod #vmenu{border-radius:16px}
 body.mod #vbtn,body.mod #refbtn{border-radius:50%!important;background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important}
 body.mod #vmenu .sep{padding:8px 12px 2px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
@@ -239,7 +239,7 @@ tr.cur td{font-weight:700}
 .chip{display:block;font-size:10px;line-height:1.3;color:#fff;border-radius:4px;padding:1px 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .leg{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:13px}
 
-#fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:var(--ac);color:var(--ac2);border:none;font-size:32px;line-height:1;padding:0;margin:0;z-index:9;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#fab,#cfab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:var(--ac);color:var(--ac2);border:none;font-size:32px;line-height:1;padding:0;margin:0;z-index:9;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #s0.tsp #tSpesa.on{background:#f2a7a7!important;border-color:#f2a7a7!important;color:#4a1414!important}#s0.tsp #add{background:#f2a7a7!important;border-color:#f2a7a7!important;color:#4a1414!important}
 #s0.ov{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px}
 #ovbar{margin-bottom:10px}
@@ -267,7 +267,7 @@ body.pal .cell.oggi .n{background:var(--ac);color:#fff;border-radius:3px}
 body.pal .cell.sel{outline-color:var(--ac)}
 body.pal .chip{border-radius:2px;font-weight:600}
 body.pal .bar{background:#26262c}body.pal .bar i{background:var(--ac)}
-body.pal #fab{border-radius:8px;background:var(--ac);color:#fff}
+body.pal #fab,body.pal #cfab{border-radius:8px;background:var(--ac);color:#fff}
 body.pal .it{border-color:#222228}
 body.pal .brand{justify-content:center;text-align:center;margin:10px 0 8px;border-bottom:1px solid var(--bd);padding-bottom:10px}
 body.pal .brand h1{font-size:28px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
@@ -414,8 +414,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 </section>
 
 <section id="s2" style="display:none">
-  <button class="pri" id="cnew" style="width:100%;margin:0 0 12px">+ Nuovo cliente</button>
-  <div class="card" id="ncard" style="display:none">
+    <div class="card" id="ncard" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:88vh;overflow:auto;margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.45)">
     <div class="k" style="margin-bottom:8px">Nuovo cliente</div>
     <input type="text" id="cn" placeholder="Nome cliente" maxlength="60">
     <input type="email" id="ce" placeholder="Email del cliente (facoltativa)" maxlength="100">
@@ -515,6 +514,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 <section id="s11" style="display:none"><div id="f24v"></div></section>
 
 <button id="fab" aria-label="Aggiungi spesa o lavoro">+</button>
+<button id="cfab" aria-label="Nuovo cliente" style="display:none">+</button>
 
 <div id="pvw" style="display:none"><div class="pvbar"><button id="pvclose">Chiudi</button><button class="pri" id="pvdl">Scarica PDF</button></div><div class="sheet" id="sheet"></div></div>
 <div id="st">Caricamento…</div>
@@ -1131,7 +1131,7 @@ function render(){
   var tk=0,tkr=0;list.forEach(function(e){if(e.t==='lavoro'){tk+=e.k||0;tkr+=kmv(e)}});$('skm').textContent=(Math.round(tk*10)/10)+' km';$('skr').textContent=eur.format(tkr);
   $('pbar').style.width=(i>0?Math.min(100,o/i*100):(o>0?100:0))+'%';
   [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
-  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';
+  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
   fillSel($('cSel'));fillSel($('pSel'));hint();fillCat();fillW(false);
   if($('pa').value==='')setAmt('pSel','pa');
   if(type==='lavoro'&&$('amt').value==='')setAmt('cSel','amt');
@@ -2003,9 +2003,9 @@ $('cadd').onclick=function(){
   var n=$('cn').value.trim(),r=parseFloat($('cr').value);
   if(!n||!(r>=0)||$('cr').value===''){status('Inserisci nome e tariffa');return}
   clients.push({id:Date.now(),name:n,rate:Math.round(r*100)/100,color:$('cc').value,email:$('ce').value.trim(),kmr:Math.round((parseFloat($('ck').value)||0)*1000)/1000});
-  $('cn').value='';$('cr').value='';$('ce').value='';$('ck').value='';$('cc').value=PAL[clients.length%PAL.length];$('ncard').style.display='none';$('cnew').style.display='';save();render();
+  $('cn').value='';$('cr').value='';$('ce').value='';$('ck').value='';$('cc').value=PAL[clients.length%PAL.length];$('ncard').style.display='none';$('cfab').style.display='';save();render();
 };
-$('cnew').onclick=function(){$('ncard').style.display='';$('cnew').style.display='none';$('cn').focus()};$('ccan').onclick=function(){$('ncard').style.display='none';$('cnew').style.display=''};
+$('cfab').onclick=function(){$('ncard').style.display='';$('cfab').style.display='none';$('cn').focus()};$('ccan').onclick=function(){$('ncard').style.display='none';$('cfab').style.display=''};
 function ready(en,cs,msg,ct){if(ct&&ct.length)cats=ct;var ei={},ci={};entries.forEach(function(x){ei[x.id]=1});en.forEach(function(x){if(!ei[x.id])entries.push(x)});clients.forEach(function(x){ci[x.id]=1});cs.forEach(function(x){if(!ci[x.id])clients.push(x)});$('cc').value=PAL[clients.length%PAL.length];
   var fx=false;entries.forEach(function(e){if(e.d.slice(0,4)==='2025'&&e.id<1795620000000){e.d='2026'+e.d.slice(4);fx=true}});
   status(msg);render();setAmt('pSel','pa');if(fx)save();autoSnap();if(!window.__ld&&isLastDay()){window.__ld=1;setTimeout(function(){status('Ultimo giorno del mese: rendiconti pronti in Rendiconto Mensile')},800)}}
