@@ -1266,8 +1266,7 @@ function renderCal(){
 var cyr='all';
 function cliRecap(c){
   var inP=function(d){return cyr==='all'||d.slice(0,4)===cyr},js=entries.filter(function(e){return e.t==='lavoro'&&e.c===c.id&&inP(e.d)}),ids={};
-  var dd={},fat=0,km=0;js.forEach(function(e){ids[e.id]=1;dd[e.d]=1;fat+=e.a+(e.s||0)+kmv(e);km+=e.k||0});
-  entries.forEach(function(e){if(e.t==='spesa'&&e.bill&&e.w&&ids[e.w])fat+=e.a});
+  var dd={},fat=0,km=0;js.forEach(function(e){ids[e.id]=1;dd[e.d]=1;fat+=e.a;km+=e.k||0});
   var nd=Object.keys(dd).length,g=mk('div');g.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin:8px 0 10px;padding:10px;border-radius:10px;background:rgba(127,127,127,.12)';
   var f=function(n){return Math.round(n).toLocaleString('it-IT')};
   stat(g,'Fatturato',eur.format(fat));stat(g,'Giorni lavorati',String(nd));stat(g,'Km totali',f(km)+' km');
