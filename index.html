@@ -351,7 +351,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 <div id="splash" aria-hidden="true"><div id="splbox"><img id="splimg" alt="" width="132" height="132"><div id="spltit">REGISTRO LAVORI</div></div></div>
 <main>
 <div class="brand"><h1>Registro Lavori</h1><button id="mbtn" aria-label="Menu" title="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="vbtn" aria-label="Vista" title="Vista: telefono o PC">▯</button><button id="refbtn" aria-label="Aggiorna la pagina" title="Aggiorna">⟳</button><div id="vmenu"></div></div>
-<div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button></div>
+<div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b17">Chiedi a Claude</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button></div>
 
 <div class="card" id="sumcard">
   <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><b id="mlabel"></b><button id="next" aria-label="Mese successivo">›</button></div>
@@ -466,6 +466,10 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 
 <section id="s10" style="display:none">
   <div class="card"><div class="k" style="margin-bottom:8px">Categorie spese</div><div class="row"><input type="text" id="catn" placeholder="Nuova voce (es. Pedaggi)" maxlength="40"><button id="catadd">Aggiungi</button></div><div id="catl"></div></div>
+</section>
+
+<section id="s17" style="display:none">
+  <div id="askR"></div>
 </section>
 
 <section id="s16" style="display:none">
@@ -841,6 +845,46 @@ async function itpOpen(j){status('Apro il modulo…');
     catch(e){status('Compilazione non riuscita: '+((e&&e.message)||e))}
     b.disabled=false;b.textContent='Compila e apri'};
   cd.appendChild(b)}
+/*ASK*/var ASK={built:false,hist:[],busy:false},ASKM='claude-sonnet-5-5';
+function askKey(){try{return localStorage.getItem('rl_ak')||''}catch(e){return ''}}
+function askData(){
+  var nm={};clients.forEach(function(c){nm[c.id]=c.name});
+  var E=entries.map(function(e){var o={id:e.id,tipo:e.t,data:e.d,importo:e.a};if(e.c)o.cliente=nm[e.c]||e.c;if(e.n)o.nota=e.n;if(e.s)o.supplemento=e.s;if(e.sn)o.descr_supplemento=e.sn;if(e.k)o.km=e.k;var kv=kmv(e);if(kv)o.rimborso_km=kv;if(e.cat)o.categoria=e.cat;if(e.loc)o.luogo=e.loc;if(e.p)o.pagata=true;if(e.bill)o.ribaltata_al_cliente=true;if(e.w)o.lavoro_collegato_id=e.w;return o});
+  var C=clients.map(function(c){return {nome:c.name,tariffa_giorno:c.rate,rimborso_km:c.kmr||0}});
+  var co=company||{};
+  return JSON.stringify({ditta:co.n||'',clienti:C,categorie_spese:cats,movimenti:E,f24:f24s})}
+function askSystem(){return 'Sei l’assistente del «Registro Lavori» di una ditta individuale italiana (tecnico luci / network per eventi). Rispondi SOLO in italiano, in modo breve e chiaro, in testo semplice senza markdown (niente asterischi o cancelletti; per gli elenchi usa trattini). Gli importi sono in euro: scrivili come 1.234,56 €. Oggi è '+today+'.\n\nLegenda dati: movimenti con tipo «lavoro» (una giornata di lavoro: importo = tariffa base, supplemento = extra, km e rimborso_km = trasferta, pagata = incassata dal cliente) oppure «spesa» (costo sostenuto, categoria, ribaltata_al_cliente = addebitata al cliente in un lavoro, lavoro_collegato_id = id del movimento lavoro). Il fatturato di un lavoro = importo + supplemento + rimborso_km, più le spese ribaltate collegate. Usa solo i dati forniti: se un dato manca dillo, non inventare. Fai i calcoli con attenzione e indica brevemente come li hai fatti.\n\nDATI (JSON):\n'+askData()}
+async function askSend(q,out){
+  if(ASK.busy)return;ASK.busy=true;ASK.hist.push({role:'user',content:q});
+  var tt=out('Sto pensando…',true);
+  try{var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':askKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:ASKM,max_tokens:2000,system:[{type:'text',text:askSystem(),cache_control:{type:'ephemeral'}}],messages:ASK.hist})});
+    var j=await r.json();
+    if(!r.ok){ASK.hist.pop();var em=(j&&j.error&&j.error.message)||('errore '+r.status);tt.textContent=r.status===401?'Chiave API non valida: controllala nelle impostazioni qui sotto.':r.status===429?'Troppe richieste: riprova tra un minuto.':'Non riesco a rispondere: '+em;tt.style.color='#ef4444'}
+    else{var tx=(j.content||[]).filter(function(b){return b.type==='text'}).map(function(b){return b.text}).join('\n').trim()||'(nessuna risposta)';ASK.hist.push({role:'assistant',content:tx});tt.textContent=tx}}
+  catch(e){ASK.hist.pop();tt.textContent='Connessione non riuscita: controlla internet e riprova.';tt.style.color='#ef4444'}
+  ASK.busy=false}
+function renderAsk(){
+  var R=$('askR');if(!askKey()){ASK.built=false;R.textContent='';
+    var c=mk('div','card');c.appendChild(mk('b','','Chiedi a Claude'));
+    var h=mk('div','hint','Fai domande sui tuoi dati: spese, clienti, fatturato, km… Serve una chiave API personale: la crei su console.anthropic.com (sezione API keys), la incolli qui una volta e resta solo su questo dispositivo. Si paga a consumo, pochi centesimi a domanda, separato dall’abbonamento Claude. Per rispondere, l’intero registro (movimenti, clienti, categorie) viene inviato ad Anthropic.');h.style.margin='8px 0 12px';c.appendChild(h);
+    var ki=document.createElement('input');ki.type='password';ki.placeholder='Chiave API (sk-ant-…)';ki.setAttribute('autocomplete','off');ki.setAttribute('autocapitalize','off');ki.style.cssText='width:100%;box-sizing:border-box';c.appendChild(ki);
+    var b=mk('button','pri','Salva la chiave');b.style.cssText='width:100%;margin-top:10px;height:46px';b.onclick=function(){var v=ki.value.trim();if(!/^sk-ant-/.test(v)){status('La chiave deve iniziare con sk-ant-');return}try{localStorage.setItem('rl_ak',v)}catch(e){status('Impossibile salvare la chiave su questo dispositivo');return}renderAsk()};c.appendChild(b);R.appendChild(c);return}
+  if(ASK.built)return;ASK.built=true;R.textContent='';
+  var box=mk('div','card');var log=mk('div');log.style.cssText='display:flex;flex-direction:column;gap:10px;min-height:120px';
+  var out=function(t,ai){var d=mk('div');d.textContent=t;d.style.cssText='white-space:pre-wrap;padding:10px 12px;border-radius:14px;max-width:92%;line-height:1.4;'+(ai?'align-self:flex-start;background:rgba(127,127,127,.15)':'align-self:flex-end;background:var(--ac);color:var(--ac2)');log.appendChild(d);d.scrollIntoView({block:'nearest'});return d};
+  out('Ciao! Chiedimi qualcosa sui tuoi dati. Per esempio: «Quanto ho speso in pedaggi quest’anno?» oppure «Quale cliente mi rende di più al giorno?»',true);
+  box.appendChild(log);R.appendChild(box);
+  var ex=mk('div');ex.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0';
+  ['Quanto ho fatturato questo mese?','Quali lavori non sono ancora stati pagati?','Totale spese per categoria quest’anno'].forEach(function(t){var b=mk('button','',t);b.style.cssText='margin:0;font-size:13px;padding:6px 10px';b.onclick=function(){ta.value=t;go()};ex.appendChild(b)});
+  var ib=mk('div','card');ib.style.cssText='position:sticky;bottom:8px';var ta=document.createElement('textarea');ta.rows=2;ta.placeholder='Scrivi la tua domanda…';ta.style.cssText='width:100%;box-sizing:border-box;font-size:16px';
+  var sb=mk('button','pri','Chiedi');sb.style.cssText='width:100%;height:46px;margin-top:8px';
+  var go=function(){var q=ta.value.trim();if(!q||ASK.busy)return;ta.value='';out(q,false);sb.disabled=true;askSend(q,out).then(function(){sb.disabled=false})};
+  sb.onclick=go;ib.appendChild(ta);ib.appendChild(sb);R.appendChild(ex);R.appendChild(ib);
+  var ft=mk('div','card'),r2=mk('div','row');r2.style.gap='10px';
+  var nw=mk('button','','Nuova conversazione'),rk=mk('button','','Rimuovi la chiave');[nw,rk].forEach(function(b){b.style.cssText='flex:1 1 0;min-width:0;margin:0'});
+  nw.onclick=function(){ASK.hist=[];ASK.built=false;renderAsk()};rk.onclick=function(){try{localStorage.removeItem('rl_ak')}catch(e){}ASK.hist=[];ASK.built=false;renderAsk()};
+  r2.appendChild(nw);r2.appendChild(rk);ft.appendChild(r2);R.appendChild(ft)}
 var DOCS=[['visura','Visura camerale',0],['durc','DURC',1],['polizza','Polizza assicurativa',1],['id','Carta d\u2019identit\u00e0',1],['cf','Codice fiscale della ditta',0],['pat','Patente a punti',0],['fgen','Formazione generale lavoratori',1],['fspec','Formazione specifica rischio basso',1],['med','Certificato medico',1]];
 function docMeta(){if(!company.docs)company.docs={};return company.docs}
 function renderDocs(){
@@ -1130,8 +1174,8 @@ function render(){
   $('spct').textContent=pct(o,i);$('sw').textContent=dd.w;$('sh').textContent=dd.h;
   var tk=0,tkr=0;list.forEach(function(e){if(e.t==='lavoro'){tk+=e.k||0;tkr+=kmv(e)}});$('skm').textContent=(Math.round(tk*10)/10)+' km';$('skr').textContent=eur.format(tkr);
   $('pbar').style.width=(i>0?Math.min(100,o/i*100):(o>0?100:0))+'%';
-  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
-  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
+  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
+  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16,17].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
   fillSel($('cSel'));fillSel($('pSel'));hint();fillCat();fillW(false);
   if($('pa').value==='')setAmt('pSel','pa');
   if(type==='lavoro'&&$('amt').value==='')setAmt('cSel','amt');
@@ -1745,7 +1789,7 @@ function setType(t){type=t;$('pcard').style.display=t==='lavoro'?'':'none';$('s0
 function shift(n){var p=month.split('-'),d=new Date(+p[0],+p[1]-1+n,1);month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);sel=null;render()}
 $('prev').onclick=function(){shift(-1)};$('next').onclick=function(){shift(1)};
 try{var rt0=+sessionStorage.getItem('rl_tab');if(rt0>1){sessionStorage.removeItem('rl_tab');setTimeout(function(){var bb=$('b'+rt0);if(bb)bb.click()},50)}else sessionStorage.removeItem('rl_tab')}catch(e){}
-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8&&!mailLoaded)loadMail()}});
+[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===17)renderAsk();if(n===8&&!mailLoaded)loadMail()}});
 $('tSpesa').onclick=function(){setType('spesa')};$('tLavoro').onclick=function(){setType('lavoro')};
 $('cSel').onchange=function(){setAmt('cSel','amt');hint()};
 $('pSel').onchange=function(){setAmt('pSel','pa')};
