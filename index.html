@@ -420,7 +420,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
     <input type="email" id="ce" placeholder="Email del cliente (facoltativa)" maxlength="100">
     <div class="row"><input type="number" id="cr" placeholder="Tariffa base al giorno €" inputmode="decimal" step="0.01" min="0"><input type="color" id="cc" aria-label="Colore"></div>
     <input type="number" id="ck" placeholder="Rimborso km in € al km (facoltativo)" inputmode="decimal" step="0.01" min="0">
-    <div class="row"><button class="pri" id="cadd">Aggiungi cliente</button><button id="ccan">Annulla</button></div>
+    <div class="row" style="gap:10px"><button class="pri" id="cadd" style="flex:1 1 0;min-width:0;height:48px;margin:0">Aggiungi cliente</button><button id="ccan" style="flex:1 1 0;min-width:0;height:48px;margin:0">Annulla</button></div>
   </div>
   <div class="card"><div class="k" style="margin-bottom:6px">Recap per periodo</div><select id="cper" style="margin:0"></select></div>
   <div class="card"><div id="clist"></div></div>
