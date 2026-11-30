@@ -1278,25 +1278,38 @@ function renderClients(){
   var L=$('clist');L.textContent='';
   if(!clients.length)L.appendChild(mk('div','empty','Nessun cliente ancora.'));
   clients.forEach(function(c){
-    var r=mk('div','it'),d=mk('span','d'),dot=mk('i','dot');dot.style.background=c.color;d.appendChild(dot);d.appendChild(document.createTextNode(c.name+' · '+eur.format(c.rate)+'/giorno'+(c.kmr?' · '+eur.format(c.kmr)+'/km':'')));
-    var ri=mk('input');ri.type='number';ri.step='0.01';ri.min='0';ri.value=c.rate;ri.style.cssText='width:90px;margin:0';var hd=function(){d.lastChild.textContent=c.name+' · '+eur.format(c.rate)+'/giorno'+(c.kmr?' · '+eur.format(c.kmr)+'/km':'')};ri.onchange=function(){var v=parseFloat(ri.value);if(v>=0){c.rate=v;save();hd();status('Salvato')}};
-    var x=mk('button','','×');x.setAttribute('aria-label','Elimina cliente');
-    x.onclick=function(){
-      if(entries.some(function(y){return y.c===c.id})){status('Questo cliente ha giornate registrate: non si può eliminare.');return}
-      clients=clients.filter(function(y){return y.id!==c.id});save();render();
-    };
-    r.appendChild(d);r.appendChild(ri);r.appendChild(x);
-    var w=mk('div'),sr=mk('div','row'),ei=mk('input'),ki=mk('input'),sb=null;
-    ei.type='email';ei.placeholder='Email';ei.value=c.email||'';ki.type='number';ki.step='0.01';ki.min='0';ki.placeholder='€/km';ki.value=c.kmr||'';
-    ei.onchange=ki.onchange=function(){c.email=ei.value.trim();c.kmr=Math.round((parseFloat(ki.value)||0)*1000)/1000;save();hd();status('Salvato')};
-    sr.appendChild(ei);sr.appendChild(ki);w.appendChild(r);w.appendChild(sr);
-    var tr2=mk('div','row'),ti=mk('input');ti.type='tel';ti.placeholder='Telefono WhatsApp (es. 333 1234567)';ti.value=c.tel||'';ti.maxLength=25;ti.setAttribute('inputmode','tel');ti.onchange=function(){c.tel=ti.value.trim();save();status('Salvato')};tr2.appendChild(ti);w.appendChild(tr2);
-    var nr=mk('div','row'),ni=mk('input'),ci=mk('input');
-    ni.type='text';ni.maxLength=60;ni.placeholder='Nome cliente';ni.value=c.name;ci.type='color';ci.value=/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#888888';ci.style.cssText='width:56px;padding:2px;flex:0 0 56px';ci.setAttribute('aria-label','Colore');
-    ni.onchange=ci.onchange=function(){var nm=ni.value.trim();if(!nm){status('Inserisci un nome');ni.value=c.name;return}if(clients.some(function(y){return y.id!==c.id&&y.name.toLowerCase()===nm.toLowerCase()})){status('Esiste già un cliente con questo nome');ni.value=c.name;return}c.name=nm;c.color=ci.value;dot.style.background=c.color;save();hd();status('Salvato')};
-    nr.appendChild(ni);nr.appendChild(ci);w.appendChild(nr);w.insertBefore(cliRecap(c),w.children[1]);L.appendChild(w);
-  });
+    var w=mk('div'),r=mk('div','it'),d=mk('span','d'),dot=mk('i','dot');dot.style.background=c.color;d.appendChild(dot);
+    d.appendChild(document.createTextNode(c.name+' · '+eur.format(c.rate)+'/giorno'+(c.kmr?' · '+eur.format(c.kmr)+'/km':'')));
+    var eb=mk('button','','Modifica');eb.style.cssText='margin:0;flex:0 0 auto';eb.onclick=function(){cliEdit(c)};
+    r.appendChild(d);r.appendChild(eb);w.appendChild(r);w.appendChild(cliRecap(c));
+    var ex=[];if(c.email)ex.push(c.email);if(c.tel)ex.push(c.tel);if(ex.length){var xi=mk('div','hint',ex.join(' · '));xi.style.margin='0 0 10px';w.appendChild(xi)}
+    L.appendChild(w)});
 }
+function cliEdit(c){
+  var o=$('cedit');if(!o){o=mk('div');o.id='cedit';o.style.cssText='position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o)}
+  o.textContent='';var cd=mk('div','card');cd.style.cssText='width:100%;max-width:420px;max-height:88vh;overflow:auto;margin:0;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5)';o.appendChild(cd);
+  cd.appendChild(mk('div','k','Modifica cliente'));
+  var fl=function(t){var l=mk('div','k',t);l.style.margin='10px 2px 4px';cd.appendChild(l)};
+  var inp=function(type,val,ph,attrs){var i=document.createElement('input');i.type=type;i.value=val==null?'':val;if(ph)i.placeholder=ph;for(var k in (attrs||{}))i.setAttribute(k,attrs[k]);i.style.cssText='width:100%;box-sizing:border-box;margin:0';cd.appendChild(i);return i};
+  fl('Nome');var ni=inp('text',c.name,'Nome cliente',{maxlength:60});
+  fl('Tariffa base al giorno €');var ri=inp('number',c.rate,'',{step:'0.01',min:'0',inputmode:'decimal'});
+  fl('Rimborso km €/km');var ki=inp('number',c.kmr||'','facoltativo',{step:'0.01',min:'0',inputmode:'decimal'});
+  fl('Email');var ei=inp('email',c.email||'','facoltativa',{maxlength:100,autocapitalize:'off'});
+  fl('Telefono WhatsApp');var ti=inp('tel',c.tel||'','es. 333 1234567',{maxlength:25,inputmode:'tel'});
+  fl('Colore');var ci=inp('color',/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#888888');ci.style.height='44px';ci.style.padding='2px';
+  var row=mk('div','row');row.style.cssText='gap:10px;margin-top:16px';
+  var sv=mk('button','pri','Salva'),cn=mk('button','','Annulla');[sv,cn].forEach(function(b){b.style.cssText='flex:1 1 0;min-width:0;height:48px;margin:0'});row.appendChild(sv);row.appendChild(cn);cd.appendChild(row);
+  var dl=mk('button','','Elimina cliente');dl.style.cssText='width:100%;height:44px;margin:10px 0 0;color:#ef4444';cd.appendChild(dl);
+  var close=function(){o.style.display='none'};cn.onclick=close;o.onclick=function(ev){if(ev.target===o)close()};
+  sv.onclick=function(){var nm=ni.value.trim(),r=parseFloat(ri.value);
+    if(!nm){status('Inserisci un nome');return}if(!(r>=0)||ri.value===''){status('Inserisci la tariffa');return}
+    if(clients.some(function(y){return y.id!==c.id&&y.name.toLowerCase()===nm.toLowerCase()})){status('Esiste già un cliente con questo nome');return}
+    c.name=nm;c.rate=Math.round(r*100)/100;c.kmr=Math.round((parseFloat(ki.value)||0)*1000)/1000;c.email=ei.value.trim();c.tel=ti.value.trim();c.color=ci.value;
+    save();close();render();status('Salvato')};
+  dl.onclick=function(){if(entries.some(function(y){return y.c===c.id})){status('Questo cliente ha giornate registrate: non si può eliminare.');return}
+    close();askConfirm('Eliminare il cliente?',[c.name],function(){clients=clients.filter(function(y){return y.id!==c.id});save();render()})};
+  o.style.display='flex';ni.focus()}
+
 var NF=false;
 function fdate(d){var t=new Date(d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)}
 function rr(){var f=$('rfrom').value,t=$('rto').value;if(f&&t){return f<=t?[f,t]:[t,f]}return null}
