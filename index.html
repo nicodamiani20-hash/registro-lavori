@@ -1272,17 +1272,17 @@ function cliRecap(c){
   var f=function(n){return Math.round(n).toLocaleString('it-IT')};
   stat(g,'Fatturato',eur.format(fat));stat(g,'Giorni lavorati',String(nd));stat(g,'Km totali',f(km)+' km');
   stat(g,'Media al giorno',nd?eur.format(fat/nd):'\u2014');stat(g,'Km al giorno',nd?f(km/nd)+' km':'\u2014');stat(g,'Lavori',String(js.length?Object.keys(js.reduce(function(o,e){o[e.n||e.d]=1;return o},{})).length:0));
-  return g}
+  g._fat=fat;return g}
 function renderClients(){
   var cs=$('cper'),yrs={};entries.forEach(function(e){if(e.t==='lavoro')yrs[e.d.slice(0,4)]=1});
   cs.textContent='';var o0=document.createElement('option');o0.value='all';o0.textContent='Sempre';cs.appendChild(o0);Object.keys(yrs).sort().reverse().forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent='Anno '+y;cs.appendChild(o)});if(cyr!=='all'&&!yrs[cyr])cyr='all';cs.value=cyr;cs.onchange=function(){cyr=this.value;renderClients()};
   var L=$('clist');L.textContent='';
   if(!clients.length)L.appendChild(mk('div','empty','Nessun cliente ancora.'));
-  clients.forEach(function(c){
+  clients.map(function(c){var g=cliRecap(c);return {c:c,g:g,f:g._fat}}).sort(function(a,b){return b.f-a.f||a.c.name.localeCompare(b.c.name)}).forEach(function(o){var c=o.c;
     var w=mk('div'),r=mk('div','it'),d=mk('span','d'),dot=mk('i','dot');dot.style.background=c.color;d.appendChild(dot);
     d.appendChild(document.createTextNode(c.name+' · '+eur.format(c.rate)+'/giorno'+(c.kmr?' · '+eur.format(c.kmr)+'/km':'')));
     var eb=mk('button','','Modifica');eb.style.cssText='margin:0;flex:0 0 auto';eb.onclick=function(){cliEdit(c)};
-    r.appendChild(d);r.appendChild(eb);w.appendChild(r);w.appendChild(cliRecap(c));
+    r.appendChild(d);r.appendChild(eb);w.appendChild(r);w.appendChild(o.g);
     var ex=[];if(c.email)ex.push(c.email);if(c.tel)ex.push(c.tel);if(ex.length){var xi=mk('div','hint',ex.join(' · '));xi.style.margin='0 0 10px';w.appendChild(xi)}
     L.appendChild(w)});
 }
