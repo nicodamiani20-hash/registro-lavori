@@ -1745,7 +1745,7 @@ function setType(t){type=t;$('pcard').style.display=t==='lavoro'?'':'none';$('s0
 function shift(n){var p=month.split('-'),d=new Date(+p[0],+p[1]-1+n,1);month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);sel=null;render()}
 $('prev').onclick=function(){shift(-1)};$('next').onclick=function(){shift(1)};
 try{var rt0=+sessionStorage.getItem('rl_tab');if(rt0>1){sessionStorage.removeItem('rl_tab');setTimeout(function(){var bb=$('b'+rt0);if(bb)bb.click()},50)}else sessionStorage.removeItem('rl_tab')}catch(e){}
-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8&&!mailLoaded)loadMail()}});
+[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);usel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8&&!mailLoaded)loadMail()}});
 $('tSpesa').onclick=function(){setType('spesa')};$('tLavoro').onclick=function(){setType('lavoro')};
 $('cSel').onchange=function(){setAmt('cSel','amt');hint()};
 $('pSel').onchange=function(){setAmt('pSel','pa')};
@@ -2466,7 +2466,7 @@ $('mailr').onclick=function(){mailLoaded=false;try{if('Notification' in window&&
 var armed=null,usel='all';
 function renderUnpaid(){
   var U=$('unp');U.textContent='';
-  var allU=entries.filter(function(e){return e.t==='lavoro'&&!e.p}),uy={};allU.forEach(function(e){uy[e.d.slice(0,4)]=1});
+  var allU=entries.filter(function(e){return e.t==='lavoro'&&!e.p}),uy={};uy[today.slice(0,4)]=1;allU.forEach(function(e){uy[e.d.slice(0,4)]=1});
   if(usel!=='all'&&!uy[usel])usel='all';
   var TW=mk('div','unptop'),CW=mk('div','unpc'),fc=mk('div','card'),fs=mk('select');fs.style.margin='0';
   var fo=mk('option','','Tutti gli anni');fo.value='all';fs.appendChild(fo);
