@@ -414,7 +414,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 </section>
 
 <section id="s2" style="display:none">
-    <div class="card" id="ncard" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:88vh;overflow:auto;margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.45)">
+    <div class="card" id="ncard" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:420px;z-index:40;max-height:84vh;overflow:auto;margin:0;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 10px 40px rgba(0,0,0,.5)">
     <div class="k" style="margin-bottom:8px">Nuovo cliente</div>
     <input type="text" id="cn" placeholder="Nome cliente" maxlength="60">
     <input type="email" id="ce" placeholder="Email del cliente (facoltativa)" maxlength="100">
