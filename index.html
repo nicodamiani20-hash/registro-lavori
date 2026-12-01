@@ -908,8 +908,10 @@ function inM(m){return entries.filter(function(e){return e.d.slice(0,7)===m})}
 function tmin(v){var p=(v||'').split(':');return p.length<2?NaN:(+p[0])*60+(+p[1])}
 function hrs(e){if(!e||e.t!=='lavoro'||!e.t1||!e.t2)return 0;var a=tmin(e.t1),b=tmin(e.t2);if(isNaN(a)||isNaN(b))return 0;var m=b-a;if(m<=0)m+=1440;m-=(+e.tb||0);return Math.max(0,m)/60}
 function fh(h){var m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?H+'h '+(M<10?'0':'')+M+'m':H+'h'}
-function imputPay(c,h){var B=+(c&&c.rate)||0;if(!(h>0))return B;if(h>15)return Math.round(B*2*100)/100;if(h>11)return Math.round((B+(h-11)*30)*100)/100;return B}
-function imputNote(c,h){if(!isImput(c)||!(h>0))return '';var p=imputPay(c,h);return 'Imput: '+fh(h)+' nette \u2192 '+(h>15?'tariffa doppia ':h>11?'tariffa base + '+eur.format((h-11)*30)+' di extra ':'tariffa base ')+'= '+eur.format(p)}
+function imputPay(c,h){var B=+(c&&c.rate)||0,x=0,d='';if(h>15){x=B;d='Tariffa doppia: '+fh(h)+' nette (oltre 15h)'}else if(h>11){x=Math.round((h-11)*30*100)/100;d='Straordinario: '+fh(h-11)+' extra ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}
+function imputNote(c,h){if(!isImput(c)||!(h>0))return '';var p=imputPay(c,h);return 'Imput: '+fh(h)+' nette → base '+eur.format(p.a)+(p.x?' + supplemento '+eur.format(p.x)+' ('+p.d+')':'')}
+function imputApply(e,c){var h=hrs(e);if(!isImput(c)||!(h>0))return;var p=imputPay(c,h),bs=Math.max(0,(e.s||0)-(e.so||0)),bn=(e.sn||'');if(e.sd&&bn.indexOf(e.sd)>=0)bn=bn.replace(e.sd,'').replace(/^\s*·\s*|\s*·\s*$/g,'').trim();
+  e.a=p.a;e.s=Math.round((bs+p.x)*100)/100;e.sn=[bn,p.d].filter(Boolean).join(' · ');if(p.x){e.so=p.x;e.sd=p.d}else{delete e.so;delete e.sd;e.sn=bn}}
 function days(m){
   var p=m.split('-'),dim=new Date(+p[0],+p[1],0).getDate(),cur=today.slice(0,7),el=m<cur?dim:(m===cur?+today.slice(8):0);
   var w={},we={};inM(m).filter(function(e){return e.t==='lavoro'}).forEach(function(e){w[e.d]=1;if(e.d<=today)we[e.d]=1});
@@ -1134,7 +1136,7 @@ function timeBox(x){
   i1.type='time';i2.type='time';i1.value=x.t1||'';i2.value=x.t2||'';ib.type='number';ib.min='0';ib.step='5';ib.placeholder='Pausa (min)';ib.value=x.tb||'';ib.setAttribute('inputmode','numeric');
   [i1,i2,ib].forEach(function(i){i.style.cssText='flex:1 1 0;min-width:0;margin:0'});
   var lb=function(){var t={t:'lavoro',t1:i1.value,t2:i2.value,tb:+ib.value||0};tot.textContent=hrs(t)?'Ore lavorate: '+fh(hrs(t))+(imputNote(cl(x.c),hrs(t))?' \u00b7 '+imputNote(cl(x.c),hrs(t)):''):'Inserisci inizio e fine: le ore si calcolano da sole.'};
-  var ap=function(list,m){list.forEach(function(e){e.t1=i1.value;e.t2=i2.value;e.tb=+ib.value||0;if(!e.t1&&!e.t2&&!e.tb){delete e.t1;delete e.t2;delete e.tb}else if(isImput(cl(e.c))&&hrs(e)>0){e.a=imputPay(cl(e.c),hrs(e));m+=' \u00b7 '+imputNote(cl(e.c),hrs(e))}});save();render();status(m)};
+  var ap=function(list,m){list.forEach(function(e){e.t1=i1.value;e.t2=i2.value;e.tb=+ib.value||0;if(!e.t1&&!e.t2&&!e.tb){delete e.t1;delete e.t2;delete e.tb}else if(isImput(cl(e.c))&&hrs(e)>0){imputApply(e,cl(e.c));m+=' \u00b7 '+imputNote(cl(e.c),hrs(e))}});save();render();status(m)};
   var ch=function(){lb();if((i1.value&&!i2.value)||(!i1.value&&i2.value))return;var g=jobOf(x);
     if(g.length<2){ap([x],'Orario aggiornato');return}
     askChoice('Orario di lavoro',[(x.n||'').trim()+' \u00b7 '+g.length+' giorni consecutivi: applicare lo stesso orario?'],[['Solo questo giorno',function(){ap([x],'Orario aggiornato')}],['Tutto il lavoro ('+g.length+' giorni)',function(){ap(g,'Orario aggiornato su '+g.length+' giorni')}]])};
@@ -1782,7 +1784,7 @@ $('padd').onclick=function(){
   var d=new Date(s+'T12:00:00'),n=0,t=Date.now(),pk=parseFloat($('pkm').value)||0,pkr=Math.round(pk*(c.kmr||0)*100)/100;
   while(ymd(d)<=e&&n<366){
     var ds=ymd(d),w=d.getDay();
-    if(!entries.some(function(x){return x.t==='lavoro'&&x.c===c.id&&x.d===ds})){entries.push({id:t+n,t:'lavoro',c:c.id,d:ds,n:$('pdesc').value.trim(),a:Math.round(a*100)/100,s:Math.round((parseFloat($('psup').value)||0)*100)/100,sn:$('psupn').value.trim(),k:pk,p:$('ppaid').checked});if($('pt1').value&&$('pt2').value){var le=entries[entries.length-1];le.t1=$('pt1').value;le.t2=$('pt2').value;if(+$('ptb').value>0)le.tb=+$('ptb').value;if(isImput(c)&&hrs(le)>0)le.a=imputPay(c,hrs(le))}if($('ploc').value.trim())entries[entries.length-1].loc=$('ploc').value.trim();n++}
+    if(!entries.some(function(x){return x.t==='lavoro'&&x.c===c.id&&x.d===ds})){entries.push({id:t+n,t:'lavoro',c:c.id,d:ds,n:$('pdesc').value.trim(),a:Math.round(a*100)/100,s:Math.round((parseFloat($('psup').value)||0)*100)/100,sn:$('psupn').value.trim(),k:pk,p:$('ppaid').checked});if($('pt1').value&&$('pt2').value){var le=entries[entries.length-1];le.t1=$('pt1').value;le.t2=$('pt2').value;if(+$('ptb').value>0)le.tb=+$('ptb').value;if(isImput(c))imputApply(le,c)}if($('ploc').value.trim())entries[entries.length-1].loc=$('ploc').value.trim();n++}
     d.setDate(d.getDate()+1);
   }
   $('pdesc').value='';$('ploc').value='';ov=false;month=s.slice(0,7);save();render();status(n+' giornate aggiunte'+(pk>0&&!c.kmr?'. Attenzione: il cliente non ha un rimborso €/km, impostalo in Clienti':''))
@@ -1925,7 +1927,7 @@ function setPaid(x,v,msg){
     ds.forEach(function(d){
       if(W.multi&&entries.some(function(x){return x.t==='lavoro'&&x.c===c.id&&x.d===d}))return;
       var x={id:t+n,t:'lavoro',c:c.id,d:d,n:W.n.trim(),a:a,s:sp,sn:sp?W.sn.trim():'',p:!!W.paid};
-      if(k>0)x.k=k;if(W.loc.trim())x.loc=W.loc.trim();if(W.t1&&W.t2){x.t1=W.t1;x.t2=W.t2;if(+W.tb>0)x.tb=+W.tb;if(isImput(c)&&hrs(x)>0)x.a=imputPay(c,hrs(x))}entries.push(x);n++});
+      if(k>0)x.k=k;if(W.loc.trim())x.loc=W.loc.trim();if(W.t1&&W.t2){x.t1=W.t1;x.t2=W.t2;if(+W.tb>0)x.tb=+W.tb;if(isImput(c))imputApply(x,c)}entries.push(x);n++});
     if(!n){status('Giornate già presenti per questo cliente');return}
     var first=ds[0];ov=false;month=first.slice(0,7);save();render();
     status(n===1?'Lavoro aggiunto':n+' giornate aggiunte'+(k>0&&!c.kmr?'. Attenzione: il cliente non ha un rimborso €/km, impostalo in Clienti':''));reset();draw()}
@@ -1975,7 +1977,7 @@ function setPaid(x,v,msg){
       if(W.loc.trim()||k>0)row('Luogo',(W.loc.trim()||'-')+(k>0?' · '+k+' km':''));
       row('Totale',eur.format((a+sp)*ds.length+(c2&&c2.kmr?Math.round(k*c2.kmr*100)/100*ds.length:0)))
     }
-    if(W.step===1){var tr=mk('div','k','Orario di lavoro (facoltativo)');tr.style.marginTop='14px';Z.appendChild(tr);var rw=mk('div','row'),ti=function(k,ph){var i=document.createElement('input');i.type=k==='tb'?'number':'time';if(k==='tb'){i.placeholder=ph;i.setAttribute('inputmode','numeric');i.min='0';i.step='5'}i.value=W[k]||'';i.style.cssText='flex:1 1 0;min-width:0;margin:0';i.oninput=i.onchange=function(){W[k]=i.value;th()};return i},th=function(){var t={t:'lavoro',t1:W.t1,t2:W.t2,tb:+W.tb||0};ht.textContent=hrs(t)?'Ore al giorno: '+fh(hrs(t))+(days().length>1?' \u00b7 totale '+fh(hrs(t)*days().length):'')+(imputNote(cl(W.c),hrs(t))?'\n'+imputNote(cl(W.c),hrs(t))+' (la paga viene impostata da sola)':''):'Inizio, fine e pausa: le ore si calcolano da sole.'},ht=mk('div','hint');ht.style.whiteSpace='pre-line';rw.appendChild(ti('t1'));rw.appendChild(ti('t2'));rw.appendChild(ti('tb','Pausa (min)'));Z.appendChild(rw);Z.appendChild(ht);th()}
+    if(W.step===1){var tr=mk('div','k','Orario di lavoro (facoltativo)');tr.style.marginTop='14px';Z.appendChild(tr);var rw=mk('div','row'),ti=function(k,ph){var i=document.createElement('input');i.type=k==='tb'?'number':'time';if(k==='tb'){i.placeholder=ph;i.setAttribute('inputmode','numeric');i.min='0';i.step='5'}i.value=W[k]||'';i.style.cssText='flex:1 1 0;min-width:0;margin:0';i.oninput=i.onchange=function(){W[k]=i.value;th()};return i},th=function(){var t={t:'lavoro',t1:W.t1,t2:W.t2,tb:+W.tb||0};ht.textContent=hrs(t)?'Ore al giorno: '+fh(hrs(t))+(days().length>1?' \u00b7 totale '+fh(hrs(t)*days().length):'')+(imputNote(cl(W.c),hrs(t))?'\n'+imputNote(cl(W.c),hrs(t))+' (impostato da solo)':''):'Inizio, fine e pausa: le ore si calcolano da sole.'},ht=mk('div','hint');ht.style.whiteSpace='pre-line';rw.appendChild(ti('t1'));rw.appendChild(ti('t2'));rw.appendChild(ti('tb','Pausa (min)'));Z.appendChild(rw);Z.appendChild(ht);th()}
     if(W.step>0||true){var nv=mk('div','wnav');
       if(W.step>0){var bb=mk('button','','Indietro');bb.onclick=function(){bck();draw()};nv.appendChild(bb)}
       if(W.step>0){var nb=mk('button','pri',W.step===7?'Aggiungi lavoro':(W.step===2||W.step===4)&&!(W.step===2?W.n:W.sup)?'Salta':'Avanti');
