@@ -1477,7 +1477,7 @@ async function imputBuild(r){
     var g=0,k=0,km=0,pa=0,ot=0,names=[],ds=[],t1=null,t2=null,eh=0,pz=0,ih=0,jx=0;
     L.forEach(function(x){g+=x.a;k+=x.k||0;km+=kmv(x);if(x.n&&names.indexOf(x.n)<0)names.push(x.n);
       if(hrs(x)>0){if(!t1){t1=x.t1;t2=x.t2}eh+=hrs(x);pz+=(+x.tb||0)/60;if(x.so){jx+=x.so;ih+=hrs(x)-11}}
-      var rs_=Math.round(((x.s||0)-(x.so||0))*100)/100;if(rs_>0){ot+=rs_;var sn_=(x.sn||'');if(x.sd&&sn_.indexOf(x.sd)>=0)sn_=sn_.replace(x.sd,'').replace(/^\s*\u00b7\s*|\s*\u00b7\s*$/g,'').trim();ds.push(sn_||'Supplemento')}if(x.so&&x.sd)ds.push(x.sd);
+      var rs_=Math.round(((x.s||0)-(x.so||0))*100)/100;if(rs_>0){ot+=rs_;var sn_=(x.sn||'');if(x.sd&&sn_.indexOf(x.sd)>=0)sn_=sn_.replace(x.sd,'').replace(/^\s*\u00b7\s*|\s*\u00b7\s*$/g,'').trim();ds.push(sn_||'Supplemento')}
       r.ex.filter(function(e){return e.w===x.id}).forEach(function(e){if(mealRe.test(e.label))pa+=e.a;else{ot+=e.a;ds.push(e.label)}})});
     xml=xSet(xml,'L'+rw,+(r.c&&r.c.kmr)||0.3);
     if(L.length){xml=xSet(xml,'B'+rw,names.join(' / '),1);xml=xSet(xml,'G'+rw,g);
