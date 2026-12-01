@@ -1140,6 +1140,7 @@ function entryRow(x,showDate){
   var a=mk('b',x.t==='lavoro'?'in':'out',(x.t==='lavoro'?'+':'−')+eur.format(x.a+(x.s||0)+kmv(x)));
   var b=mk('button','','×');b.setAttribute('aria-label','Elimina');b.onclick=function(){delEntry(x.id)};
   r.appendChild(d);r.appendChild(a);
+  if(x.t==='spesa'&&showDate){var mb=mk('button','','Modifica');mb.style.cssText='margin:0;flex:0 0 auto';mb.onclick=function(){spesaEdit(x)};r.appendChild(mb)}
   if(x.t==='lavoro'){var pk=mk('input');pk.type='checkbox';pk.checked=!!x.p;pk.setAttribute('aria-label','Pagata');pk.onchange=function(){setPaid(x,pk.checked)};var lb=mk('label','ck');lb.style.cssText='margin:0;font-size:12px;white-space:nowrap';lb.appendChild(pk);lb.appendChild(document.createTextNode('Pagata'));r.appendChild(lb)}
   r.appendChild(b);
   if(x.t==='spesa'&&x.w){r.style.flexWrap='wrap';r.appendChild(attBox(x))}
@@ -1172,6 +1173,30 @@ function timeBox(x){
     askChoice('Orario di lavoro',[(x.n||'').trim()+' · '+g.length+' giorni consecutivi: applicare lo stesso orario?'],[['Solo questo giorno',function(){ap([x],'Orario aggiornato')}],['Tutto il lavoro ('+g.length+' giorni)',function(){ap(g,'Orario aggiornato su '+g.length+' giorni')}]])};
   TR=timeRow({t1:x.t1||'',t2:x.t2||'',tb:x.tb?String(Math.round(x.tb/60*100)/100).replace('.',','):''},lb,ch);
   b.appendChild(h);b.appendChild(TR.el);b.appendChild(tot);lb();return b}
+function spesaEdit(x){
+  var o=$('sedit');if(!o){o=mk('div');o.id='sedit';o.style.cssText='position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o)}
+  o.textContent='';var cd=mk('div','card');cd.style.cssText='width:100%;max-width:420px;max-height:88vh;overflow:auto;margin:0;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5)';o.appendChild(cd);
+  cd.appendChild(mk('div','k','Modifica spesa'));
+  var fl=function(t){var l=mk('div','k',t);l.style.margin='10px 2px 4px';cd.appendChild(l)};
+  var st='width:100%;box-sizing:border-box;margin:0';
+  fl('Data');var di=document.createElement('input');di.type='date';di.value=x.d;di.style.cssText=st;cd.appendChild(di);
+  fl('Voce');var ci=document.createElement('select');var cl0=cats.slice();if(x.cat&&cl0.indexOf(x.cat)<0)cl0.push(x.cat);cl0.forEach(function(n){var op=document.createElement('option');op.value=n;op.textContent=n;ci.appendChild(op)});ci.value=x.cat||cl0[0]||'';ci.style.cssText=st;cd.appendChild(ci);
+  fl('Descrizione');var ni=document.createElement('input');ni.type='text';ni.maxLength=160;ni.value=x.n||'';ni.style.cssText=st;cd.appendChild(ni);
+  fl('Importo €');var ai=document.createElement('input');ai.type='number';ai.step='0.01';ai.min='0';ai.value=x.a;ai.setAttribute('inputmode','decimal');ai.style.cssText=st;cd.appendChild(ai);
+  fl('Lavoro collegato');var wi=document.createElement('select');wi.style.cssText=st;
+  var fw=function(){var m=(di.value||x.d).slice(0,7),cur=wi.value||(x.w?String(x.w):'');wi.textContent='';var o0=document.createElement('option');o0.value='';o0.textContent='Nessun lavoro (spesa generale)';wi.appendChild(o0);
+    entries.filter(function(e){return e.t==='lavoro'&&(e.d.slice(0,7)===m||e.id===x.w)}).sort(function(a,b){return a.d.localeCompare(b.d)}).forEach(function(j){var c=cl(j.c),op=document.createElement('option');op.value=j.id;op.textContent='Lavoro del '+new Date(j.d+'T12:00:00').toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' · '+(c?c.name:'Lavoro');wi.appendChild(op)});
+    wi.value=cur;if(wi.value!==cur)wi.value=''};
+  di.onchange=fw;fw();cd.appendChild(wi);
+  var bl=document.createElement('label');bl.className='ck';var bk=document.createElement('input');bk.type='checkbox';bk.checked=x.w?!!x.bill:true;bl.appendChild(bk);bl.appendChild(document.createTextNode('Addebita al cliente nel rendiconto (se associata a un lavoro)'));cd.appendChild(bl);
+  var row=mk('div','row');row.style.cssText='gap:10px;margin-top:16px';
+  var sv=mk('button','pri','Salva'),cn=mk('button','','Annulla');[sv,cn].forEach(function(b){b.style.cssText='flex:1 1 0;min-width:0;height:48px;margin:0'});row.appendChild(sv);row.appendChild(cn);cd.appendChild(row);
+  var close=function(){o.style.display='none'};cn.onclick=close;o.onclick=function(ev){if(ev.target===o)close()};
+  sv.onclick=function(){var a=Math.round(parseFloat(String(ai.value).replace(',','.'))*100)/100;
+    if(!di.value){status('Inserisci la data');return}if(!(a>=0)||ai.value===''){status('Inserisci un importo valido');return}
+    x.d=di.value;x.cat=ci.value;x.n=ni.value.trim();x.a=a;var w=+wi.value;if(w){x.w=w;x.bill=bk.checked}else{delete x.w;delete x.bill}
+    close();ysp=+x.d.slice(0,4);if(msp!==0)msp=+x.d.slice(5,7);month=x.d.slice(0,7);save();render();status('Spesa modificata')};
+  o.style.display='flex'}
 function render(){
   $('mlabel').textContent=mname(month,{month:'long',year:'numeric'});
   var list=inM(month).sort(function(a,b){return b.d.localeCompare(a.d)||b.id-a.id});
