@@ -398,7 +398,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
     <input type="text" id="psupn" placeholder="Descrizione supplemento (facoltativa)" maxlength="80">
     <div class="k">Km percorsi per giorno (facoltativo)</div>
     <input type="number" id="pkm" inputmode="decimal" step="0.1" min="0">
-    <div class="k">Orario di lavoro (facoltativo)</div><div class="row"><input type="time" id="pt1" aria-label="Inizio" style="flex:1 1 0;min-width:0"><input type="time" id="pt2" aria-label="Fine" style="flex:1 1 0;min-width:0"><input type="number" id="ptb" placeholder="Pausa (ore)" inputmode="decimal" min="0" step="0.25" style="flex:1 1 0;min-width:0"></div>
+    <div class="k">Orario di lavoro (facoltativo)</div><div id="ptwrap"></div>
     <label class="ck"><input type="checkbox" id="ppaid">Giornate già pagate</label>
     <button class="pri" id="padd">Aggiungi giornate</button>
   </div>
@@ -906,6 +906,26 @@ function mname(m,o){var p=m.split('-');return new Date(+p[0],+p[1]-1,1).toLocale
 function cl(id){return clients.filter(function(c){return c.id===id})[0]}
 function inM(m){return entries.filter(function(e){return e.d.slice(0,7)===m})}
 function pm(v){return Math.max(0,Math.round((parseFloat(String(v==null?'':v).replace(',','.'))||0)*60))}
+function tnorm(v){v=String(v==null?'':v).trim().replace(/\s/g,'').replace(/[.,;h]/g,':');if(!v)return '';var h,m,k;if(k=/^(\d{1,2}):(\d{1,2})$/.exec(v)){h=+k[1];m=+k[2]}else if(/^\d{3,4}$/.test(v)){h=+v.slice(0,-2);m=+v.slice(-2)}else if(/^\d{1,2}:?$/.test(v)){h=parseInt(v,10);m=0}else return null;if(h>23||m>59)return null;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function timeRow(v,on,conf,btn){
+  v=v||{};var w=mk('div'),g=mk('div');g.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px';
+  var st='width:100%;box-sizing:border-box;height:46px;margin:0;padding:0 8px;font-size:17px;text-align:center;border-radius:12px;min-width:0';
+  var cell=function(lab,el){var c=mk('div'),l=mk('div','k',lab);l.style.cssText='margin:0 0 3px;text-align:center';c.appendChild(l);c.appendChild(el);g.appendChild(c)};
+  var fire=function(){if(on)on(get())};
+  function tf(val){var wr=mk('div');wr.style.position='relative';var t=document.createElement('input');t.type='text';t.setAttribute('inputmode','numeric');t.setAttribute('autocomplete','off');t.placeholder='hh:mm';t.maxLength=5;t.value=val||'';t.style.cssText=st+';padding:0 30px 0 8px';
+    var bt=mk('button','','🕐');bt.type='button';bt.setAttribute('aria-label','Scegli orario');bt.style.cssText='position:absolute;right:2px;top:2px;bottom:2px;width:30px;margin:0;padding:0;border:0;background:transparent;font-size:16px';
+    var n=document.createElement('input');n.type='time';n.tabIndex=-1;n.style.cssText='position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;right:0;bottom:0';
+    bt.onclick=function(){n.value=tnorm(t.value)||'';try{n.showPicker()}catch(e){try{n.focus();n.click()}catch(x){}}};
+    n.onchange=function(){t.value=n.value;fire()};
+    t.onchange=function(){var r=tnorm(t.value);if(r===null){t.value='';status('Orario non valido: scrivi per esempio 9:30')}else t.value=r;fire()};
+    wr.appendChild(t);wr.appendChild(bt);wr.appendChild(n);return {wr:wr,t:t}}
+  var a=tf(v.t1),b=tf(v.t2),p=document.createElement('input');p.type='text';p.setAttribute('inputmode','decimal');p.setAttribute('autocomplete','off');p.placeholder='es. 2';p.value=v.tb==null?'':v.tb;p.style.cssText=st;p.oninput=fire;
+  cell('Inizio',a.wr);cell('Fine',b.wr);cell('Pausa (ore)',p);w.appendChild(g);
+  function get(){return {t1:tnorm(a.t.value)||'',t2:tnorm(b.t.value)||'',tb:p.value}}
+  var bc=mk('button','pri',btn||'Conferma orario');bc.type='button';bc.style.cssText='width:100%;height:46px;margin:0 0 6px';
+  bc.onclick=function(){[a.t,b.t].forEach(function(t){var r=tnorm(t.value);t.value=r||''});var q=get();if((q.t1&&!q.t2)||(!q.t1&&q.t2)){status('Inserisci sia inizio che fine');return}fire();if(conf)conf(q)};
+  w.appendChild(bc);
+  return {el:w,get:get}}
 function tmin(v){var p=(v||'').split(':');return p.length<2?NaN:(+p[0])*60+(+p[1])}
 function hrs(e){if(!e||e.t!=='lavoro'||!e.t1||!e.t2)return 0;var a=tmin(e.t1),b=tmin(e.t2);if(isNaN(a)||isNaN(b))return 0;var m=b-a;if(m<=0)m+=1440;m-=(+e.tb||0);return Math.max(0,m)/60}
 function fh(h){var m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?H+'h '+(M<10?'0':'')+M+'m':H+'h'}
@@ -1133,16 +1153,14 @@ function entryRow(x,showDate){
   return r;
 }
 function timeBox(x){
-  var b=mk('div'),h=mk('div','k','Orario di lavoro: inizio · fine · pausa in ORE (es. 2 oppure 1,5)'),r=mk('div','row'),i1=mk('input'),i2=mk('input'),ib=mk('input'),tot=mk('div','hint');
-  i1.type='time';i2.type='time';i1.value=x.t1||'';i2.value=x.t2||'';ib.type='number';ib.min='0';ib.step='0.25';ib.placeholder='Pausa (ore)';ib.value=x.tb?Math.round(x.tb/60*100)/100:'';ib.setAttribute('inputmode','numeric');
-  [i1,i2,ib].forEach(function(i){i.style.cssText='flex:1 1 0;min-width:0;margin:0'});
-  var lb=function(){var t={t:'lavoro',t1:i1.value,t2:i2.value,tb:pm(ib.value)};tot.textContent=hrs(t)?'Ore lavorate: '+fh(hrs(t))+(imputNote(cl(x.c),hrs(t))?' \u00b7 '+imputNote(cl(x.c),hrs(t)):''):'Inserisci inizio e fine: le ore si calcolano da sole.'};
-  var ap=function(list,m){list.forEach(function(e){e.t1=i1.value;e.t2=i2.value;e.tb=pm(ib.value);if(!e.t1&&!e.t2&&!e.tb){delete e.t1;delete e.t2;delete e.tb}else if(isImput(cl(e.c))&&hrs(e)>0){imputApply(e,cl(e.c));m+=' \u00b7 '+imputNote(cl(e.c),hrs(e))}});save();render();status(m)};
-  var ch=function(){lb();if((i1.value&&!i2.value)||(!i1.value&&i2.value))return;var g=jobOf(x);
+  var b=mk('div'),h=mk('div','k','Orario di lavoro'),tot=mk('div','hint'),TR;
+  var lb=function(){var q=TR.get(),t={t:'lavoro',t1:q.t1,t2:q.t2,tb:pm(q.tb)};tot.textContent=hrs(t)?'Ore lavorate: '+fh(hrs(t))+(imputNote(cl(x.c),hrs(t))?' · '+imputNote(cl(x.c),hrs(t)):''):'Inserisci inizio e fine, poi premi Conferma: le ore si calcolano da sole.'};
+  var ap=function(list,m){var q=TR.get();list.forEach(function(e){e.t1=q.t1;e.t2=q.t2;e.tb=pm(q.tb);if(!e.t1&&!e.t2&&!e.tb){delete e.t1;delete e.t2;delete e.tb}else if(isImput(cl(e.c))&&hrs(e)>0){imputApply(e,cl(e.c));m+=' · '+imputNote(cl(e.c),hrs(e))}});save();render();status(m)};
+  var ch=function(){var g=jobOf(x);
     if(g.length<2){ap([x],'Orario aggiornato');return}
-    askChoice('Orario di lavoro',[(x.n||'').trim()+' \u00b7 '+g.length+' giorni consecutivi: applicare lo stesso orario?'],[['Solo questo giorno',function(){ap([x],'Orario aggiornato')}],['Tutto il lavoro ('+g.length+' giorni)',function(){ap(g,'Orario aggiornato su '+g.length+' giorni')}]])};
-  i1.onchange=i2.onchange=ib.onchange=ch;lb();
-  r.appendChild(i1);r.appendChild(i2);r.appendChild(ib);b.appendChild(h);b.appendChild(r);b.appendChild(tot);return b}
+    askChoice('Orario di lavoro',[(x.n||'').trim()+' · '+g.length+' giorni consecutivi: applicare lo stesso orario?'],[['Solo questo giorno',function(){ap([x],'Orario aggiornato')}],['Tutto il lavoro ('+g.length+' giorni)',function(){ap(g,'Orario aggiornato su '+g.length+' giorni')}]])};
+  TR=timeRow({t1:x.t1||'',t2:x.t2||'',tb:x.tb?String(Math.round(x.tb/60*100)/100).replace('.',','):''},lb,ch);
+  b.appendChild(h);b.appendChild(TR.el);b.appendChild(tot);lb();return b}
 function render(){
   $('mlabel').textContent=mname(month,{month:'long',year:'numeric'});
   var list=inM(month).sort(function(a,b){return b.d.localeCompare(a.d)||b.id-a.id});
@@ -1782,6 +1800,7 @@ $('add').onclick=function(){
   entries.push(x);if(window.__af&&x.w){var af0=window.__af;setTimeout(function(){attSet(x,af0)},0)}window.__af=null;$('paid').checked=false;$('sup').value='';$('supn').value='';$('km').value='';$('loc').value='';$('desc').value='';if(type==='lavoro')setAmt('cSel','amt');else $('amt').value='';
   ov=false;month=d.slice(0,7);save();render();if(type==='lavoro'&&k>0&&!(cl(c)||{}).kmr)status('Questo cliente non ha un rimborso €/km: impostalo in Clienti');
 };
+var PT=timeRow({},null,function(q){status(q.t1&&q.t2?'Orario confermato':'Orario svuotato')});$('ptwrap').appendChild(PT.el);
 $('padd').onclick=function(){
   var c=cl(+$('pSel').value),s=$('ps').value,e=$('pe').value,a=parseFloat($('pa').value);
   if(!c){status('Scegli un cliente');return}
@@ -1789,7 +1808,7 @@ $('padd').onclick=function(){
   var d=new Date(s+'T12:00:00'),n=0,t=Date.now(),pk=parseFloat($('pkm').value)||0,pkr=Math.round(pk*(c.kmr||0)*100)/100;
   while(ymd(d)<=e&&n<366){
     var ds=ymd(d),w=d.getDay();
-    if(!entries.some(function(x){return x.t==='lavoro'&&x.c===c.id&&x.d===ds})){entries.push({id:t+n,t:'lavoro',c:c.id,d:ds,n:$('pdesc').value.trim(),a:Math.round(a*100)/100,s:Math.round((parseFloat($('psup').value)||0)*100)/100,sn:$('psupn').value.trim(),k:pk,p:$('ppaid').checked});if($('pt1').value&&$('pt2').value){var le=entries[entries.length-1];le.t1=$('pt1').value;le.t2=$('pt2').value;if(pm($('ptb').value)>0)le.tb=pm($('ptb').value);if(isImput(c))imputApply(le,c)}if($('ploc').value.trim())entries[entries.length-1].loc=$('ploc').value.trim();n++}
+    if(!entries.some(function(x){return x.t==='lavoro'&&x.c===c.id&&x.d===ds})){entries.push({id:t+n,t:'lavoro',c:c.id,d:ds,n:$('pdesc').value.trim(),a:Math.round(a*100)/100,s:Math.round((parseFloat($('psup').value)||0)*100)/100,sn:$('psupn').value.trim(),k:pk,p:$('ppaid').checked});if(PT.get().t1&&PT.get().t2){var le=entries[entries.length-1],pq=PT.get();le.t1=pq.t1;le.t2=pq.t2;if(pm(pq.tb)>0)le.tb=pm(pq.tb);if(isImput(c))imputApply(le,c)}if($('ploc').value.trim())entries[entries.length-1].loc=$('ploc').value.trim();n++}
     d.setDate(d.getDate()+1);
   }
   $('pdesc').value='';$('ploc').value='';ov=false;month=s.slice(0,7);save();render();status(n+' giornate aggiunte'+(pk>0&&!c.kmr?'. Attenzione: il cliente non ha un rimborso €/km, impostalo in Clienti':''))
@@ -1982,7 +2001,10 @@ function setPaid(x,v,msg){
       if(W.loc.trim()||k>0)row('Luogo',(W.loc.trim()||'-')+(k>0?' · '+k+' km':''));
       row('Totale',eur.format((a+sp)*ds.length+(c2&&c2.kmr?Math.round(k*c2.kmr*100)/100*ds.length:0)))
     }
-    if(W.step===1){var tr=mk('div','k','Orario di lavoro (facoltativo)');tr.style.marginTop='14px';Z.appendChild(tr);var rw=mk('div','row'),ti=function(k,ph){var i=document.createElement('input');i.type=k==='tb'?'number':'time';if(k==='tb'){i.placeholder=ph;i.setAttribute('inputmode','decimal');i.min='0';i.step='0.25'}i.value=W[k]||'';i.style.cssText='flex:1 1 0;min-width:0;margin:0';i.oninput=i.onchange=function(){W[k]=i.value;th()};return i},th=function(){var t={t:'lavoro',t1:W.t1,t2:W.t2,tb:pm(W.tb)};ht.textContent=hrs(t)?'Ore al giorno: '+fh(hrs(t))+(days().length>1?' \u00b7 totale '+fh(hrs(t)*days().length):'')+(imputNote(cl(W.c),hrs(t))?'\n'+imputNote(cl(W.c),hrs(t))+' (impostato da solo)':''):'Inizio, fine e pausa: le ore si calcolano da sole.'},ht=mk('div','hint');ht.style.whiteSpace='pre-line';rw.appendChild(ti('t1'));rw.appendChild(ti('t2'));rw.appendChild(ti('tb','Pausa (ore)'));Z.appendChild(rw);Z.appendChild(ht);th()}
+    if(W.step===1){var tr=mk('div','k','Orario di lavoro (facoltativo)');tr.style.marginTop='14px';Z.appendChild(tr);var ht=mk('div','hint');ht.style.whiteSpace='pre-line';
+      var th=function(){var t={t:'lavoro',t1:W.t1,t2:W.t2,tb:pm(W.tb)};ht.textContent=hrs(t)?'Ore al giorno: '+fh(hrs(t))+(days().length>1?' · totale '+fh(hrs(t)*days().length):'')+(imputNote(cl(W.c),hrs(t))?'\n'+imputNote(cl(W.c),hrs(t))+' (impostato da solo)':''):'Scegli o scrivi inizio e fine, poi premi Conferma: le ore si calcolano da sole.'};
+      var tw=timeRow({t1:W.t1,t2:W.t2,tb:W.tb},function(q){W.t1=q.t1;W.t2=q.t2;W.tb=q.tb;th()},function(q){status(hrs({t:'lavoro',t1:q.t1,t2:q.t2,tb:pm(q.tb)})?'Orario confermato':'Orario svuotato')});
+      Z.appendChild(tw.el);Z.appendChild(ht);th()}
     if(W.step>0||true){var nv=mk('div','wnav');
       if(W.step>0){var bb=mk('button','','Indietro');bb.onclick=function(){bck();draw()};nv.appendChild(bb)}
       if(W.step>0){var nb=mk('button','pri',W.step===7?'Aggiungi lavoro':(W.step===2||W.step===4)&&!(W.step===2?W.n:W.sup)?'Salta':'Avanti');
