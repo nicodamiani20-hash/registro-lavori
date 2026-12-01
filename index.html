@@ -1104,7 +1104,7 @@ async function lgRun(G,inf){
 function entryRow(x,showDate){
   var r=mk('div','it'),c=x.c?cl(x.c):null;
   var d=mk('span','d');
-  if(x.t==='lavoro'){var dot=mk('i','dot');dot.style.background=c?c.color:'#888';d.appendChild(dot);d.appendChild(document.createTextNode((c?c.name:'Lavoro')+(x.n?' · '+x.n:'')+(x.s?' · suppl. '+eur.format(x.s)+(x.sn?' ('+x.sn+')':''):'')+(x.k?' · '+x.k+' km'+(kmv(x)?' '+eur.format(kmv(x)):''):'')+(hrs(x)?' · '+x.t1+'\u2013'+x.t2+' ('+fh(hrs(x))+')':'')))}
+  if(x.t==='lavoro'){var dot=mk('i','dot');dot.style.background=c?c.color:'#888';d.appendChild(dot);d.appendChild(document.createTextNode((c?c.name:'Lavoro')+(x.n?' · '+x.n:'')+(x.s?' · suppl. '+eur.format(x.s)+(x.sn?' ('+x.sn+')':''):'')+(x.k?' · '+x.k+' km'+(kmv(x)?' '+eur.format(kmv(x)):''):'')+(hrs(x)?' · '+x.t1+'\u2013'+x.t2+(x.tb?' · pausa '+fh(x.tb/60):'')+' ('+fh(hrs(x))+' nette)':'')))}
   else{var wj=x.w?entries.filter(function(y){return y.id===x.w})[0]:null,wc=wj?cl(wj.c):null;d.textContent='Spesa · '+(x.cat?x.cat+(x.n?' · '+x.n:''):(x.n||'—'))+(x.bill&&wc?' · addebitata a '+wc.name:'')}
   var a=mk('b',x.t==='lavoro'?'in':'out',(x.t==='lavoro'?'+':'−')+eur.format(x.a+(x.s||0)+kmv(x)));
   var b=mk('button','','×');b.setAttribute('aria-label','Elimina');b.onclick=function(){delEntry(x.id)};
@@ -1133,7 +1133,7 @@ function entryRow(x,showDate){
   return r;
 }
 function timeBox(x){
-  var b=mk('div'),h=mk('div','k','Orario di lavoro'),r=mk('div','row'),i1=mk('input'),i2=mk('input'),ib=mk('input'),tot=mk('div','hint');
+  var b=mk('div'),h=mk('div','k','Orario di lavoro: inizio · fine · pausa in ORE (es. 2 oppure 1,5)'),r=mk('div','row'),i1=mk('input'),i2=mk('input'),ib=mk('input'),tot=mk('div','hint');
   i1.type='time';i2.type='time';i1.value=x.t1||'';i2.value=x.t2||'';ib.type='number';ib.min='0';ib.step='0.25';ib.placeholder='Pausa (ore)';ib.value=x.tb?Math.round(x.tb/60*100)/100:'';ib.setAttribute('inputmode','numeric');
   [i1,i2,ib].forEach(function(i){i.style.cssText='flex:1 1 0;min-width:0;margin:0'});
   var lb=function(){var t={t:'lavoro',t1:i1.value,t2:i2.value,tb:pm(ib.value)};tot.textContent=hrs(t)?'Ore lavorate: '+fh(hrs(t))+(imputNote(cl(x.c),hrs(t))?' \u00b7 '+imputNote(cl(x.c),hrs(t)):''):'Inserisci inizio e fine: le ore si calcolano da sole.'};
