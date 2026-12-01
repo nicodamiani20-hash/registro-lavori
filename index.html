@@ -907,6 +907,19 @@ function cl(id){return clients.filter(function(c){return c.id===id})[0]}
 function inM(m){return entries.filter(function(e){return e.d.slice(0,7)===m})}
 function pm(v){return Math.max(0,Math.round((parseFloat(String(v==null?'':v).replace(',','.'))||0)*60))}
 function tnorm(v){v=String(v==null?'':v).trim().replace(/\s/g,'').replace(/[.,;h]/g,':');if(!v)return '';var h,m,k;if(k=/^(\d{1,2}):(\d{1,2})$/.exec(v)){h=+k[1];m=+k[2]}else if(/^\d{3,4}$/.test(v)){h=+v.slice(0,-2);m=+v.slice(-2)}else if(/^\d{1,2}:?$/.test(v)){h=parseInt(v,10);m=0}else return null;if(h>23||m>59)return null;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function timePick(cur,done){
+  var o=$('tpick');if(!o){o=mk('div');o.id='tpick';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:none;align-items:center;justify-content:center;padding:20px';document.body.appendChild(o)}
+  o.textContent='';var c=mk('div','card');c.style.cssText='width:100%;max-width:340px;margin:0';c.appendChild(mk('div','k','Scegli l’orario'));
+  var p=(cur||'09:00').split(':'),r=mk('div','row');r.style.cssText='gap:10px;margin:10px 0;align-items:center';
+  var sh=document.createElement('select'),sm=document.createElement('select');
+  for(var h=0;h<24;h++){var oh=document.createElement('option');oh.value=h;oh.textContent=(h<10?'0':'')+h;sh.appendChild(oh)}
+  var mins=[];for(var m=0;m<60;m+=5)mins.push(m);if(mins.indexOf(+p[1])<0){mins.push(+p[1]);mins.sort(function(a,b){return a-b})}
+  mins.forEach(function(m){var om=document.createElement('option');om.value=m;om.textContent=(m<10?'0':'')+m;sm.appendChild(om)});
+  sh.value=+p[0];sm.value=+p[1];[sh,sm].forEach(function(e){e.style.cssText='flex:1 1 0;min-width:0;margin:0;height:56px;font-size:24px;text-align:center;text-align-last:center'});
+  var cn=mk('div','k',':');cn.style.cssText='font-size:28px;margin:0';r.appendChild(sh);r.appendChild(cn);r.appendChild(sm);c.appendChild(r);
+  var bw=mk('div','row');bw.style.cssText='gap:10px;margin-top:6px';var ok=mk('button','pri','Conferma'),no=mk('button','','Annulla');[ok,no].forEach(function(b){b.style.cssText='flex:1 1 0;min-width:0;height:48px;margin:0'});
+  ok.onclick=function(){o.style.display='none';var h=+sh.value,m=+sm.value;done((h<10?'0':'')+h+':'+(m<10?'0':'')+m)};no.onclick=function(){o.style.display='none'};
+  o.onclick=function(e){if(e.target===o)o.style.display='none'};bw.appendChild(ok);bw.appendChild(no);c.appendChild(bw);o.appendChild(c);o.style.display='flex'}
 function timeRow(v,on,conf,btn){
   v=v||{};var w=mk('div'),g=mk('div');g.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px';
   var st='width:100%;box-sizing:border-box;height:46px;margin:0;padding:0 8px;font-size:17px;text-align:center;border-radius:12px;min-width:0';
@@ -914,11 +927,9 @@ function timeRow(v,on,conf,btn){
   var fire=function(){if(on)on(get())};
   function tf(val){var wr=mk('div');wr.style.position='relative';var t=document.createElement('input');t.type='text';t.setAttribute('inputmode','numeric');t.setAttribute('autocomplete','off');t.placeholder='hh:mm';t.maxLength=5;t.value=val||'';t.style.cssText=st+';padding:0 30px 0 8px';
     var bt=mk('button','','🕐');bt.type='button';bt.setAttribute('aria-label','Scegli orario');bt.style.cssText='position:absolute;right:2px;top:2px;bottom:2px;width:30px;margin:0;padding:0;border:0;background:transparent;font-size:16px';
-    var n=document.createElement('input');n.type='time';n.tabIndex=-1;n.style.cssText='position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;right:0;bottom:0';
-    bt.onclick=function(){n.value=tnorm(t.value)||'';try{n.showPicker()}catch(e){try{n.focus();n.click()}catch(x){}}};
-    n.onchange=function(){t.value=n.value;fire()};
+    bt.onclick=function(){timePick(tnorm(t.value)||'',function(r){t.value=r;fire()})};
     t.onchange=function(){var r=tnorm(t.value);if(r===null){t.value='';status('Orario non valido: scrivi per esempio 9:30')}else t.value=r;fire()};
-    wr.appendChild(t);wr.appendChild(bt);wr.appendChild(n);return {wr:wr,t:t}}
+    wr.appendChild(t);wr.appendChild(bt);return {wr:wr,t:t}}
   var a=tf(v.t1),b=tf(v.t2),p=document.createElement('input');p.type='text';p.setAttribute('inputmode','decimal');p.setAttribute('autocomplete','off');p.placeholder='es. 2';p.value=v.tb==null?'':v.tb;p.style.cssText=st;p.oninput=fire;
   cell('Inizio',a.wr);cell('Fine',b.wr);cell('Pausa (ore)',p);w.appendChild(g);
   function get(){return {t1:tnorm(a.t.value)||'',t2:tnorm(b.t.value)||'',tb:p.value}}
