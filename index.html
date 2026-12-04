@@ -117,6 +117,7 @@ html body.glass.mod button.pri,html body.glass.mod .seg button.on,html body.glas
 html body.glass.mod input,html body.glass.mod select,html body.glass.mod textarea{background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:13px;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
 html body.glass.mod input:focus,html body.glass.mod select:focus,html body.glass.mod textarea:focus{outline:none;border-color:color-mix(in srgb,var(--tx) 40%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--tx) 22%,transparent)}
 html body.glass.mod .cell{background:rgba(255,255,255,.03);border-color:color-mix(in srgb,var(--tx) 8%,transparent);box-shadow:none}
+html body.glass.mod .chip.j{box-shadow:none}
 html body.glass.mod .chip{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.25)}
 html body.glass.mod #fab,html body.glass.mod #cfab{background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 90%,#fff),var(--ac));border:1px solid var(--ac);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.4)}
 html body.glass.mod #vmenu,html body.glass.mod .ddl,html body.glass.mod #attbar{background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid color-mix(in srgb,var(--tx) 11%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 28px rgba(0,0,0,.4)}
@@ -1347,6 +1348,7 @@ function renderCal(){
       var span=!cont&&len>1,nm=(e.p?'✓ ':'')+(c?c.name:'Lavoro');
       var ch=mk('span','chip'+(jl||jr?' j':''),jl?(e.p?'✓':'\u00a0'):(span?nm+' · '+e.n:nm));ch.style.background=c?c.color:'#888';
       if(span){ch.style.position='relative';ch.style.zIndex='3';ch.style.width='calc('+len*100+'% + '+((len-1)*12)+'px)';ch.style.marginRight='0'}
+      if(cont){ch.style.background='transparent';ch.style.boxShadow='none'}
       if(jl){ch.style.borderTopLeftRadius='0';ch.style.borderBottomLeftRadius='0';ch.style.marginLeft='-4px'}
       if(jr){ch.style.borderTopRightRadius='0';ch.style.borderBottomRightRadius='0';if(!span)ch.style.marginRight='-8px'}
       ch.onmouseenter=function(ev){tipShow(e,ev)};ch.onmousemove=tipMove;ch.onmouseleave=tipHide;
