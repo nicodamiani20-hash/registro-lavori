@@ -105,6 +105,31 @@ body.mod #vmenu{border-radius:16px}
 body.mod #vbtn,body.mod #refbtn{border-radius:50%!important;background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important}
 body.mod #vmenu .sep{padding:8px 12px 2px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 body.mod .progress,body.mod .bar{border-radius:99px}
+
+/* ===== GLOSSY (stile vetro) ===== */
+html body.glass{background:radial-gradient(70vmax 55vmax at 8% -8%,rgba(64,132,255,.40),transparent 62%),radial-gradient(55vmax 50vmax at 108% 6%,rgba(168,85,247,.30),transparent 62%),radial-gradient(65vmax 55vmax at 55% 112%,rgba(20,184,166,.24),transparent 62%),var(--bg);background-attachment:fixed}
+html body.glass.mod .card{background:linear-gradient(155deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 55%),color-mix(in srgb,var(--card) 48%,transparent);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid color-mix(in srgb,var(--tx) 13%,transparent);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.04),0 10px 34px rgba(0,0,0,.22)}
+html body.glass.mod .tabs button{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05));border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);color:var(--tx);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html body.glass.mod .tabs button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 70%,#fff),var(--ac));color:var(--ac2);border-color:color-mix(in srgb,var(--ac) 70%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px color-mix(in srgb,var(--ac) 45%,transparent)}
+html body.glass.mod button{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05)),color-mix(in srgb,var(--card) 40%,transparent);border:1px solid color-mix(in srgb,var(--tx) 13%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);transition:transform .12s,filter .12s}
+html body.glass.mod button:active{transform:scale(.97);filter:brightness(1.12)}
+html body.glass.mod button.pri,html body.glass.mod .seg button.on,html body.glass.mod #wz .wbtn.on{background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 68%,#fff) 0%,var(--ac) 58%,color-mix(in srgb,var(--ac) 88%,#000) 100%);color:var(--ac2);border:1px solid color-mix(in srgb,var(--ac) 65%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 20px color-mix(in srgb,var(--ac) 42%,transparent)}
+html body.glass.mod input,html body.glass.mod select,html body.glass.mod textarea{background:color-mix(in srgb,var(--bg) 42%,transparent);border:1px solid color-mix(in srgb,var(--tx) 14%,transparent);border-radius:14px;box-shadow:inset 0 2px 5px rgba(0,0,0,.16),0 1px 0 rgba(255,255,255,.12)}
+html body.glass.mod input:focus,html body.glass.mod select:focus,html body.glass.mod textarea:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 80%,#fff);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent),inset 0 2px 5px rgba(0,0,0,.14)}
+html body.glass.mod .cell{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border-color:color-mix(in srgb,var(--tx) 10%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+html body.glass.mod .chip{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 5px rgba(0,0,0,.25)}
+html body.glass.mod #fab,html body.glass.mod #cfab{background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 68%,#fff),var(--ac));border:1px solid color-mix(in srgb,var(--ac) 60%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 12px 28px color-mix(in srgb,var(--ac) 50%,transparent)}
+html body.glass.mod #vmenu,html body.glass.mod .ddl,html body.glass.mod #attbar{background:linear-gradient(155deg,rgba(255,255,255,.18),rgba(255,255,255,.05)),color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid color-mix(in srgb,var(--tx) 14%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 38px rgba(0,0,0,.35)}
+html body.glass.mod #vmenu button{background:transparent;border:0;box-shadow:none}
+html body.glass.mod #sedit,html body.glass.mod #tpick,html body.glass.mod #ncard{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html body.glass.mod .bar,html body.glass.mod #wz .wprog{background:color-mix(in srgb,var(--tx) 12%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+html body.glass.mod .bar i{background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 60%)}
+html body.glass.mod .it{border-bottom-color:color-mix(in srgb,var(--tx) 10%,transparent)}
+html body.glass.mod:not(.v-pc) .brand{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 70%,transparent),color-mix(in srgb,var(--bg) 30%,transparent));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+html body.glass.mod .brand::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)!important}
+html body.glass.mod .brand h1{background:linear-gradient(180deg,var(--tx),color-mix(in srgb,var(--tx) 62%,transparent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html body.glass.mod #vbtn,html body.glass.mod #refbtn{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06))!important;border:1px solid color-mix(in srgb,var(--tx) 14%,transparent)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body.glass.mod .card,html body.glass.mod #vmenu,html body.glass.mod .ddl{background:var(--card)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1247,18 +1272,18 @@ L.forEach(function(i){var t=(i.getAttribute('type')||'text').toLowerCase();if(t!
 fx(document.body);new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,fx)})}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();
 (function(){
   var K='view_mode',IC={auto:'◐',ph:'▯',pc:'▭'},NM=[['auto','Automatico'],['ph','Telefono'],['pc','PC']];
-  function sty(){try{return localStorage.getItem('style_mode')==='mod'}catch(e){}return false}
+  function sm(){try{if(!localStorage.getItem('glass_seen')){localStorage.setItem('glass_seen','1');localStorage.setItem('style_mode','glass')}var v=localStorage.getItem('style_mode');return v==='glass'?'glass':v==='mod'?'mod':'cl'}catch(e){}return 'cl'}function sty(){return sm()!=='cl'}
   function get(){try{var v=localStorage.getItem(K);if(v==='ph'||v==='pc')return v}catch(e){}return 'auto'}
   function apply(){
     var m=get(),pc=m==='pc'||(m==='auto'&&window.innerWidth>=900);
-    document.body.classList.toggle('v-pc',pc);document.body.classList.toggle('mod',sty());
+    document.body.classList.toggle('v-pc',pc);document.body.classList.toggle('mod',sty());document.body.classList.toggle('glass',sm()==='glass');
     var b=$('vbtn');if(b){b.textContent=IC[m];b.title='Vista: '+NM.filter(function(x){return x[0]===m})[0][1]}
   }
   function menu(){
     var M=$('vmenu');M.textContent='';var m=get();
     NM.forEach(function(x){var b=document.createElement('button');b.textContent=(x[0]===m?'✓ ':'   ')+x[1];if(x[0]===m)b.className='on';b.onclick=function(){try{localStorage.setItem(K,x[0])}catch(e){}M.style.display='none';apply()};M.appendChild(b)});
     var sp=document.createElement('div');sp.className='sep';sp.textContent='Stile';M.appendChild(sp);
-    [['cl','Classico'],['mod','Moderno']].forEach(function(x){var b=document.createElement('button'),on=(x[0]==='mod')===sty();b.textContent=(on?'\u2713 ':'\u00a0\u00a0 ')+x[1];if(on)b.className='on';b.onclick=function(){try{localStorage.setItem('style_mode',x[0])}catch(e){}M.style.display='none';apply()};M.appendChild(b)});
+    [['cl','Classico'],['mod','Moderno'],['glass','Glossy']].forEach(function(x){var b=document.createElement('button'),on=x[0]===sm();b.textContent=(on?'\u2713 ':'\u00a0\u00a0 ')+x[1];if(on)b.className='on';b.onclick=function(){try{localStorage.setItem('style_mode',x[0])}catch(e){}M.style.display='none';apply()};M.appendChild(b)});
     var s2=document.createElement('div');s2.className='sep';s2.textContent='Demo';M.appendChild(s2);
     var dm=document.createElement('button'),on2=!!window.__demo;dm.textContent=on2?'Esci dalla demo':'Apri demo (dati finti)';if(on2)dm.className='on';dm.onclick=function(){location.href=on2?location.pathname:location.pathname+'?demo=1'};M.appendChild(dm);
   }
