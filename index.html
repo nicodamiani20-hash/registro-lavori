@@ -467,6 +467,7 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
     <div class="k" style="margin:12px 0 4px">Spese extra (associate ai lavori)</div>
     <div class="scroll"><table id="rx"></table></div>
     <div class="v" id="rtot" style="margin-top:10px"></div>
+    <button class="pri" id="rdates" style="margin-bottom:10px">Date di tutti i lavori: invia</button>
     <div class="row"><button class="pri" id="rdprev">Solo date: anteprima</button><button class="pri" id="rdpdf">Solo date: PDF</button></div>
     <div class="row"><button class="pri" id="rprev">Anteprima</button><button class="pri" id="rpdf">Scarica PDF</button></div>
     <div class="row"><button class="pri" id="rsend">Invia per email</button><button class="pri" id="rwa"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-.9-.3-1.6-.6-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.4-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.200 2.200 1.300.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.900.9c.3.1.5.2.5.3.1.2.1.8-.1 1.500z"/></svg>WhatsApp</button></div>
@@ -1421,6 +1422,42 @@ var RG=null;
 function rgk(){return month+'|'+$('rfrom').value+'|'+$('rto').value}
 function rgr(d){var a=RG.rows[0],b=RG.rows[RG.rows.length-1];return a===b?'del '+fdm(a):'dal '+fdm(a)+' al '+fdm(b)}
 function rtitle(){if(RG)return 'Rendiconto '+RG.name+' '+rgr(RG.dates);var r=rr();return r?'Rendiconto dal '+fdm(r[0])+' al '+fdm(r[1]):'Rendiconto mensile - '+mname(month,{month:'long',year:'numeric'})}
+
+function dtxt(rg){
+  var a=rg[0],b=rg[1],L=entries.filter(function(e){return e.t==='lavoro'&&e.d>=a&&e.d<=b}).sort(function(x,y){return x.d.localeCompare(y.d)||(x.t1||'').localeCompare(y.t1||'')}),G=[];
+  L.forEach(function(e){var g=G[G.length-1],pv=g&&g.last;if(g&&pv.c===e.c&&(pv.n||'')===(e.n||'')&&addD(pv.d,1)===e.d&&(pv.loc||'')===(e.loc||'')&&(pv.t1||'')===(e.t1||'')&&(pv.t2||'')===(e.t2||'')){g.last=e;g.days++}else if(g&&pv.d===e.d&&pv.c===e.c&&(pv.n||'')===(e.n||'')){}else G.push({first:e,last:e,days:1})});
+  var fd=function(d,f){var t=new Date(d+'T12:00:00').toLocaleDateString('it-IT',f);return t.charAt(0).toUpperCase()+t.slice(1)};
+  var ln=G.map(function(g){var e=g.first,c=cl(e.c),when;
+    if(g.days===1)when=fd(e.d,{weekday:'short',day:'numeric',month:'long'});
+    else{var sm=e.d.slice(0,7)===g.last.d.slice(0,7);when=fd(e.d,sm?{weekday:'short',day:'numeric'}:{weekday:'short',day:'numeric',month:'long'})+' – '+fd(g.last.d,{weekday:'short',day:'numeric',month:'long'})}
+    var p=[when+' ('+g.days+(g.days===1?' giorno':' giorni')+')'];
+    p.push((c?c.name:'Lavoro')+(e.n?' · '+e.n:''));if(e.loc)p.push(e.loc);if(e.t1&&e.t2)p.push(e.t1+'–'+e.t2);
+    return '• '+p.join(' · ')});
+  var nd={};L.forEach(function(e){nd[e.d]=1});var n=Object.keys(nd).length;
+  var mt=a.slice(0,7)===b.slice(0,7)?fd(a,{month:'long',year:'numeric'}).toLowerCase():fd(a,{day:'numeric',month:'long'})+' – '+fd(b,{day:'numeric',month:'long',year:'numeric'});
+  return {text:n?'Lavori di '+mt+' ('+n+(n===1?' giorno':' giorni')+'):\n'+ln.join('\n'):'Nessun lavoro in '+mt+'.',groups:G,n:n}}
+function dics(G){var z=function(x){return x<10?'0'+x:''+x},ds=function(d){return d.replace(/-/g,'')},o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Registro Lavori//IT','CALSCALE:GREGORIAN'];
+  G.forEach(function(g){var e=g.first,c=cl(e.c),sm=((c?c.name:'Lavoro')+(e.n?' - '+e.n:'')).replace(/([,;\\])/g,'\\$1'),ds2=addD(g.last.d,1);
+    o.push('BEGIN:VEVENT','UID:rl-'+e.id+'@registro-lavori','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+ds(e.d),'DTEND;VALUE=DATE:'+ds(ds2),'SUMMARY:'+sm);
+    if(e.loc)o.push('LOCATION:'+e.loc.replace(/([,;\\])/g,'\\$1'));if(e.t1&&e.t2)o.push('DESCRIPTION:Orario '+e.t1+'-'+e.t2);o.push('END:VEVENT')});
+  o.push('END:VCALENDAR');return o.join('\r\n')}
+$('rdates').onclick=function(){
+  var rg=rr()||[month+'-01',month+'-'+(function(){var m=month.split('-');return String(new Date(+m[0],+m[1],0).getDate()).padStart(2,'0')})()];
+  var R=dtxt(rg);var o=$('dsend');if(!o){o=mk('div');o.id='dsend';o.style.cssText='position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o)}
+  o.textContent='';var cd=mk('div','card');cd.style.cssText='width:100%;max-width:440px;max-height:90vh;overflow:auto;margin:0;border-radius:18px';o.appendChild(cd);
+  cd.appendChild(mk('div','k','Date dei lavori (senza importi)'));
+  var ta=document.createElement('textarea');ta.value=R.text;ta.rows=Math.min(12,R.text.split('\n').length*2+1);ta.style.cssText='width:100%;box-sizing:border-box;margin:8px 0;font-size:15px';cd.appendChild(ta);
+  cd.appendChild(mk('div','hint','Puoi modificare il testo prima di inviarlo. Gli importi non sono inclusi.'));
+  var row=function(){var r=mk('div','row');r.style.cssText='gap:8px;margin-top:8px';cd.appendChild(r);return r};
+  var bt=function(r,t,f,pri){var b=mk('button',pri?'pri':'',t);b.style.cssText='flex:1 1 0;min-width:0;height:46px;margin:0';b.onclick=f;r.appendChild(b);return b};
+  var r1=row();
+  bt(r1,'WhatsApp',function(){var t=ta.value;if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){navigator.share({text:t}).catch(function(){})}else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')},true);
+  bt(r1,'Copia',function(){var t=ta.value;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){status('Testo copiato')},function(){ta.select();try{document.execCommand('copy');status('Testo copiato')}catch(e){status('Copia non riuscita')}})});
+  var r2=row();
+  bt(r2,'Calendario (.ics)',function(){if(!R.n){status('Nessun lavoro da esportare');return}var fn='Lavori-'+rg[0].slice(0,7)+'.ics',blob=new Blob([dics(R.groups)],{type:'text/calendar'}),f=new File([blob],fn,{type:'text/calendar'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Lavori '+rg[0].slice(0,7)}).catch(function(){})}else{var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);status('File calendario scaricato')}});
+  bt(r2,'Chiudi',function(){o.style.display='none'});
+  o.onclick=function(ev){if(ev.target===o)o.style.display='none'};o.style.display='flex'};
 function rtag(){if(RG)return 'lavoro_'+RG.rows[0]+'_'+RG.rows[RG.rows.length-1];var r=rr();return r?r[0]+'_'+r[1]:month}
 function clearRange(){$('rfrom').value='';$('rto').value=''}
 function rrows(){var c=cl(+$('rSel').value);if(!c)return {c:null,rows:[],ex:[]};
