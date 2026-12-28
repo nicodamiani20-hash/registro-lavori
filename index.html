@@ -2373,7 +2373,7 @@ function cdoms(){var d=[];cmails().forEach(function(x){var q=x.split('@')[1];if(
 function isClient(f){f=(f||'').toLowerCase();if(cmails().indexOf(f)>=0)return true;var q=f.split('@')[1];return !!q&&cdoms().indexOf(q)>=0}
 function mailQuery(){
   if(mailF==='c')return qC('365d');
-  if(mailF==='a')return 'in:inbox newer_than:120d';
+  if(mailF==='a')return 'in:inbox newer_than:120d -subject:"Recap email ND"';
   var t=cmails().concat(cdoms());
   return 'newer_than:365d ('+t.map(function(x){return 'from:'+x}).join(' OR ')+')';
 }
@@ -2620,7 +2620,7 @@ function mailWatch(){
   f24Scan(false);
 }
 /*GPROXY*/function gpKey(){var a=new Uint8Array(24);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
-function gpCode(k){return ["// Registro Lavori - collegamento permanente a Gmail",
+function gpCode(k,wp,wk){return ["// Registro Lavori - collegamento permanente a Gmail",
 "// Legge le email e invia i rendiconti per conto tuo. Non cancella nulla.",
 "const KEY = '"+k+"';",
 "",
@@ -2643,10 +2643,55 @@ function gpCode(k){return ["// Registro Lavori - collegamento permanente a Gmail
 "function res(r) { let d = null; try { d = JSON.parse(r.getContentText()); } catch (x) {} return { s: r.getResponseCode(), d: d }; }",
 "function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }",
 "function doGet() { return ContentService.createTextOutput('Registro Lavori: collegamento attivo'); }",
-"function autorizza() { Logger.log(Session.getEffectiveUser().getEmail()); UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }); }"].join('\n')}
-var GP_MAN=JSON.stringify({timeZone:'Europe/Rome',runtimeVersion:'V8',exceptionLogging:'STACKDRIVER',dependencies:{enabledAdvancedServices:[{userSymbol:'Gmail',serviceId:'gmail',version:'v1'}]},oauthScopes:['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/gmail.send','https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/userinfo.email'],webapp:{executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'}},null,2);
+"function autorizza() { Logger.log(Session.getEffectiveUser().getEmail()); UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }); }",
+"",
+"// ---- Recap su WhatsApp (CallMeBot) ----",
+"const WA_PHONE = '"+(wp||'')+"';",
+"const WA_KEY = '"+(wk||'')+"';",
+"const RECAP = 'Recap email ND';",
+"function cmb(t) { return 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(WA_PHONE) + '&apikey=' + encodeURIComponent(WA_KEY) + '&text=' + encodeURIComponent(t); }",
+"function testo(p) { if (!p) return ''; if (p.mimeType === 'text/plain' && p.body && p.body.data) return Utilities.newBlob(Utilities.base64DecodeWebSafe(p.body.data)).getDataAsString('UTF-8'); let o = ''; (p.parts || []).forEach(function (x) { if (!o) o = testo(x); }); return o; }",
+"function inoltraWhatsApp() {",
+"  if (!WA_PHONE || !WA_KEY) return;",
+"  const P = PropertiesService.getScriptProperties(), done = JSON.parse(P.getProperty('wa_done') || '[]');",
+"  const h = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };",
+"  const G = 'https://gmail.googleapis.com/gmail/v1/users/me/';",
+"  const l = JSON.parse(UrlFetchApp.fetch(G + 'messages?maxResults=5&q=' + encodeURIComponent('from:me subject:\"' + RECAP + '\" newer_than:2d'), h).getContentText());",
+"  (l.messages || []).reverse().forEach(function (m) {",
+"    if (done.indexOf(m.id) >= 0) return;",
+"    const f = JSON.parse(UrlFetchApp.fetch(G + 'messages/' + m.id + '?format=full', h).getContentText());",
+"    const t = (testo(f.payload) || f.snippet || '').replace(/\\r/g, '').trim().slice(0, 1500);",
+"    const r = UrlFetchApp.fetch(cmb(t || 'Recap vuoto'), { muteHttpExceptions: true });",
+"    if (r.getResponseCode() < 300) done.push(m.id); else Logger.log(r.getContentText());",
+"  });",
+"  P.setProperty('wa_done', JSON.stringify(done.slice(-50)));",
+"}",
+"function attivaWhatsApp() {",
+"  if (!WA_PHONE || !WA_KEY) throw new Error('Mancano numero e apikey: rigenera il codice dall app');",
+"  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'inoltraWhatsApp') ScriptApp.deleteTrigger(t); });",
+"  ScriptApp.newTrigger('inoltraWhatsApp').timeBased().everyMinutes(5).create();",
+"  const r = UrlFetchApp.fetch(cmb('Registro Lavori: recap su WhatsApp attivo'), { muteHttpExceptions: true });",
+"  Logger.log(r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));",
+"}"].join('\n')}
+var GP_MAN=JSON.stringify({timeZone:'Europe/Rome',runtimeVersion:'V8',exceptionLogging:'STACKDRIVER',dependencies:{enabledAdvancedServices:[{userSymbol:'Gmail',serviceId:'gmail',version:'v1'}]},oauthScopes:['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/gmail.send','https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/userinfo.email','https://www.googleapis.com/auth/script.scriptapp'],webapp:{executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'}},null,2);
 function gpCopy(t,what){(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){status(what+' copiato')},function(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');status(what+' copiato')}catch(e){status('Copia non riuscita')}ta.remove()})}
 var GPK=null,GPOPEN=false;
+function gpWa(C,g){
+  var w=g.wa||{};var h=mk('div','k','Recap del mattino su WhatsApp');h.style.marginTop='16px';C.appendChild(h);
+  C.appendChild(mk('div','hint',w.p?'Configurato per '+w.p+'. Se cambi numero o chiave, ripeti i passi qui sotto.':'Il recap delle email arriva anche su WhatsApp, tramite il servizio gratuito CallMeBot.'));
+  var tg=mk('button','',w.p?'Modifica WhatsApp':'Configura WhatsApp');tg.style.cssText='margin-top:8px;width:100%';C.appendChild(tg);
+  var bx=mk('div');bx.style.display='none';C.appendChild(bx);tg.onclick=function(){bx.style.display=bx.style.display?'':'none'};
+  var st=function(t){var d=mk('div','');d.style.cssText='margin:12px 0 4px;font-weight:700';d.textContent=t;bx.appendChild(d)},hi=function(t){bx.appendChild(mk('div','hint',t))};
+  st('1. Prendi la chiave da CallMeBot');hi('Apri la pagina, salva tra i contatti il numero del bot indicato l\u00ec e mandagli su WhatsApp: I allow callmebot to send me messages. Ti risponde con la tua APIKEY.');
+  var b1=mk('button','','Apri la pagina di CallMeBot');b1.style.cssText='width:100%;margin:4px 0';b1.onclick=function(){window.open('https://www.callmebot.com/?p=4333','_blank')};bx.appendChild(b1);
+  st('2. Inserisci numero e chiave');
+  var ip=mk('input');ip.type='tel';ip.placeholder='Tuo numero WhatsApp, es. +393331234567';ip.value=w.p||'';ip.style.cssText='width:100%;box-sizing:border-box;margin:4px 0';bx.appendChild(ip);
+  var ik=mk('input');ik.type='text';ik.placeholder='APIKEY ricevuta dal bot';ik.value=w.k||'';ik.style.cssText='width:100%;box-sizing:border-box;margin:4px 0';bx.appendChild(ik);
+  var val=function(){var p=ip.value.replace(/[\s.-]/g,''),k=ik.value.trim();if(!/^\+\d{8,15}$/.test(p)){status('Numero con prefisso, es. +393331234567');return null}if(!/^\w{3,40}$/.test(k)){status('Inserisci la APIKEY');return null}g.wa={p:p,k:k};save();return g.wa};
+  st('3. Aggiorna Apps Script');hi('Copia il codice e incollalo al posto di tutto in Codice.gs. Poi copia il manifest e incollalo al posto di tutto in appsscript.json. Salva.');
+  var b2=mk('button','pri','Copia codice aggiornato');b2.style.cssText='width:100%;margin:4px 0';b2.onclick=function(){var v=val();if(v)gpCopy(gpCode(g.k,v.p,v.k),'Codice')};bx.appendChild(b2);
+  var b3=mk('button','pri','Copia manifest');b3.style.cssText='width:100%;margin:4px 0';b3.onclick=function(){gpCopy(GP_MAN,'Manifest')};bx.appendChild(b3);
+  st('4. Attiva');hi('In Apps Script scegli la funzione \u201cattivaWhatsApp\u201d e premi Esegui. Consenti i nuovi permessi. Ti arriva subito un messaggio di prova su WhatsApp. Non serve rifare il deployment.')}
 function gpRender(){
   var C=$('gpc');if(!C)return;C.textContent='';var g=company&&company.gp;
   if(g&&g.u&&g.k){
@@ -2656,7 +2701,7 @@ function gpRender(){
     var r=mk('div','row');r.style.marginTop='8px';
     var bt=mk('button','','Prova collegamento');bt.onclick=function(){bt.disabled=true;window.__pxCall({p:'ping'}).then(function(j){status(j.s===200?'Collegamento OK':'Errore '+j.s)},function(e){status(e&&e.code==='px_key'?'Chiave non valida: rifai la configurazione':'Collegamento non raggiungibile')}).then(function(){bt.disabled=false})};
     var br=mk('button','','Disattiva');br.onclick=function(){askConfirm('Disattivare il collegamento permanente?',['L\u2019app torner\u00e0 al collegamento normale, che scade dopo circa un\u2019ora. Per eliminarlo del tutto, cancella anche il progetto in Google Apps Script.'],function(){delete company.gp;save();gpRender();status('Collegamento permanente disattivato')})};
-    r.appendChild(bt);r.appendChild(br);C.appendChild(r);return}
+    r.appendChild(bt);r.appendChild(br);C.appendChild(r);gpWa(C,g);return}
   C.appendChild(mk('div','k','Collegamento permanente a Gmail'));
   C.appendChild(mk('div','hint','Oggi il collegamento scade dopo circa un\u2019ora. Con questa configurazione (una volta sola, circa 5 minuti, meglio da PC) resta sempre attivo, su tutti i dispositivi.'));
   if(!GPOPEN){var b0=mk('button','pri','Configura collegamento permanente');b0.style.marginTop='8px';b0.onclick=function(){GPOPEN=true;gpRender()};C.appendChild(b0);return}
