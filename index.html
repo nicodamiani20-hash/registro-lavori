@@ -2303,6 +2303,12 @@ function renderVeh(){
   var F=[['m','Veicolo','text'],['t','Targa','text'],['l100','Consumo reale (l/100 km)','number'],['fuel','Prezzo gasolio (\u20ac/l)','number'],['man','Manutenzione + gomme (\u20ac/km)','number'],['fix','Costi fissi annui \u20ac (bollo, assicurazione, revisione, svalutazione)','number'],['kmy','Km totali all\u2019anno (anche privati)','number'],['aci','Costo tabella ACI (\u20ac/km)','number']];
   var gr=mk('div','vgrid'),ins={};
   F.forEach(function(x){var w=mk('label','vf');w.appendChild(mk('span','k',x[1]));var i=mk('input');i.type=x[2];if(x[2]==='number'){i.step='any';i.inputMode='decimal'}i.value=v[x[0]];ins[x[0]]=i;w.appendChild(i);gr.appendChild(w)});
+  var yy=today.slice(0,4),wk=entries.filter(function(e){return e.t==='lavoro'&&e.d.slice(0,4)===yy&&e.d<=today}).reduce(function(a,e){return a+(+e.k||0)},0);
+  var mh=mk('div','hint');mh.style.marginTop='4px';ins.man.parentNode.appendChild(mh);
+  var manUp=function(m){m=+m||0;var doy=Math.max(1,Math.round((new Date(today+'T12:00:00')-new Date(yy+'-01-01T12:00:00'))/86400000)+1),tot=Math.round((+ins.kmy.value||0)*doy/365);
+    mh.textContent='';mh.appendChild(document.createTextNode('Km di lavoro nel '+yy+': '+(Math.round(wk*10)/10).toLocaleString('it-IT')+' km \u2192 accantonato '+eur.format(wk*m)));
+    mh.appendChild(document.createElement('br'));mh.appendChild(document.createTextNode('Stima km totali ad oggi (anche privati): '+tot.toLocaleString('it-IT')+' km \u2192 '+eur.format(tot*m)))};
+  manUp(v.man);
   c1.appendChild(gr);
   var au=mk('label','ck');var cb=mk('input');cb.type='checkbox';cb.checked=v.auto!==false;au.appendChild(cb);au.appendChild(document.createTextNode(' Prezzo gasolio automatico (mediana self nazionale MIMIT, aggiornata ogni giorno)'));au.style.marginTop='10px';c1.appendChild(au);
   var fl=mk('div','hint',v.fuelAt?('Prezzo aggiornato il '+new Date(v.fuelAt+'T12:00:00').toLocaleDateString('it-IT')+(v.fuelSrc?' (dati MIMIT del '+v.fuelSrc+')':'')):'Prezzo inserito a mano');c1.appendChild(fl);
@@ -2319,7 +2325,7 @@ function renderVeh(){
     if(rates.length)out.appendChild(mk('div','hint','Rimborsi dei clienti (\u20ac/km): '+rates.join(' \u00b7 ')));
     out.appendChild(mk('div','hint','La tabella ACI esce ogni anno a fine dicembre: a gennaio aggiorna il valore ACI.'))};
   calc(v);
-  Object.keys(ins).concat(['auto']).forEach(function(k){var el=k==='auto'?cb:ins[k];el.oninput=el.onchange=function(){var o=rd();calc(o);clearTimeout(VSAVE);VSAVE=setTimeout(function(){vehSet(o);status('Dati auto salvati');drawYear()},700)}});
+  Object.keys(ins).concat(['auto']).forEach(function(k){var el=k==='auto'?cb:ins[k];el.oninput=el.onchange=function(){var o=rd();calc(o);manUp(o.man);clearTimeout(VSAVE);VSAVE=setTimeout(function(){vehSet(o);status('Dati auto salvati');drawYear()},700)}});
   // ANNO
   var c3=mk('div','card');V.appendChild(c3);
   var drawYear=function(){
