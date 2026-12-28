@@ -2844,14 +2844,14 @@ $('rfic').onclick=async function(){
       var fds=function(L){return L.map(function(x){return new Date(x.d+'T12:00:00').toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})}).join(', ')};
       var r2=function(v){return Math.round(v*100)/100};
       var grp=function(list,key){var G=[],M={};list.forEach(function(x){var k=key(x);if(!M[k]){M[k]={k:k,L:[]};G.push(M[k])}M[k].L.push(x)});return G};
-      // LAVORI: una riga per descrizione, giorni uguali uniti
+      // LAVORI: una riga per descrizione, giorni uguali uniti; gli extra entrano nell'importo del giorno e sono indicati in descrizione
+      var dd=function(x){return new Date(x.d+'T12:00:00').toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})};
       grp(r.rows,function(x){return (x.n||'Prestazione').trim().toLowerCase()}).forEach(function(g){
-        var L=g.L,n=L.length,same=L.every(function(x){return x.a===L[0].a}),sum=r2(L.reduce(function(a,x){return a+x.a},0));tot+=sum;
-        it.push({name:(L[0].n||'Prestazione').trim(),description:(n===1?'Giorno ':'Giorni ')+fds(L)+' ('+n+(n===1?' giorno':' giorni')+')',qty:same?n:1,measure:same?'gg':'',net_price:same?L[0].a:sum,vat:V,apply_withholding_taxes:false})});
-      // EXTRA dei lavori (supplementi), raggruppati per descrizione
-      grp(r.rows.filter(function(x){return x.s}),function(x){return (x.sn||'Extra').trim().toLowerCase()}).forEach(function(g){
-        var L=g.L,sum=r2(L.reduce(function(a,x){return a+x.s},0));tot+=sum;
-        it.push({name:'Extra: '+(L[0].sn||'supplemento').trim(),description:fds(L),qty:1,net_price:sum,vat:V,apply_withholding_taxes:false})});
+        var L=g.L,n=L.length,day=function(x){return r2(x.a+(x.s||0))},same=L.every(function(x){return day(x)===day(L[0])}),sum=r2(L.reduce(function(a,x){return a+day(x)},0));tot+=sum;
+        var ds=(n===1?'Giorno ':'Giorni ')+fds(L)+' ('+n+(n===1?' giorno':' giorni')+')';
+        var ex=L.filter(function(x){return x.s}).map(function(x){return dd(x)+' '+(x.sn||'extra').trim()+' \u20ac '+x.s.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})});
+        if(ex.length)ds+='\nIncluso extra: '+ex.join('; ');
+        it.push({name:(L[0].n||'Prestazione').trim(),description:ds,qty:same?n:1,measure:same?'gg':'',net_price:same?day(L[0]):sum,vat:V,apply_withholding_taxes:false})});
       // SPESE, separate dai lavori
       r.rows.forEach(function(x){km+=kmv(x);kq+=(x.k||0)});
       if(km>0){km=r2(km);tot+=km;it.push({name:'Spese \u2013 Rimborso chilometrico',description:kq+' km',qty:1,net_price:km,vat:V,apply_withholding_taxes:false})}
