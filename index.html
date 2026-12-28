@@ -141,7 +141,7 @@ function tok(){try{var o=JSON.parse(localStorage.getItem('gtok')||'null');if(o&&
 function gpx(){var c=window.company,g=c&&c.gp;return g&&g.u&&g.k?g:null}
 window.__gpx=gpx;window.__gok=function(){return !!(gpx()||tok())};
 async function pxCall(o){var g=gpx();var r=await fetch(g.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:g.k},o)),redirect:'follow'});
-  if(!r.ok)throw {code:'px_'+r.status};var j=await r.json();if(j.s===401)throw {code:'px_key'};return j}
+  if(!r.ok)throw {code:'px_'+r.status};var tx=await r.text(),j;try{j=JSON.parse(tx)}catch(x){throw {code:/accounts\.google|ServiceLogin|autorizz|authoriz/i.test(tx)?'px_auth':'px_html'}}if(j.s===401)throw {code:'px_key'};return j}
 window.__pxCall=pxCall;
 window.__gconnect=function(){
   if(gpx()||tok())return Promise.resolve();
@@ -2705,7 +2705,7 @@ function gpRender(){
     var t=mk('div','','\u2705 Attivo'+(g.e?' \u00b7 '+g.e:''));t.style.cssText='font-weight:700;margin:4px 0';C.appendChild(t);
     C.appendChild(mk('div','hint','Non scade: non devi ricollegarti ogni ora. Vale su telefono e PC.'));
     var r=mk('div','row');r.style.marginTop='8px';
-    var bt=mk('button','','Prova collegamento');bt.onclick=function(){bt.disabled=true;window.__pxCall({p:'ping'}).then(function(j){status(j.s===200?'Collegamento OK':'Errore '+j.s)},function(e){status(e&&e.code==='px_key'?'Chiave non valida: rifai la configurazione':'Collegamento non raggiungibile')}).then(function(){bt.disabled=false})};
+    var bt=mk('button','','Prova collegamento');bt.onclick=function(){bt.disabled=true;window.__pxCall({p:'ping'}).then(function(j){status(j.s===200?'Collegamento OK':'Errore '+j.s)},function(e){var c=e&&e.code;status(c==='px_key'?'Chiave non valida: rifai la configurazione':c==='px_auth'?'Google chiede di nuovo l\u2019autorizzazione: in Apps Script esegui \u201cautorizza\u201d e aggiorna il deployment':c==='px_html'?'Apps Script risponde con un errore: aggiorna il deployment (Nuova versione)':'Collegamento non raggiungibile ('+(c||(e&&e.message)||'rete')+')')}).then(function(){bt.disabled=false})};
     var br=mk('button','','Disattiva');br.onclick=function(){askConfirm('Disattivare il collegamento permanente?',['L\u2019app torner\u00e0 al collegamento normale, che scade dopo circa un\u2019ora. Per eliminarlo del tutto, cancella anche il progetto in Google Apps Script.'],function(){delete company.gp;save();gpRender();status('Collegamento permanente disattivato')})};
     r.appendChild(bt);r.appendChild(br);C.appendChild(r);gpWa(C,g);return}
   C.appendChild(mk('div','k','Collegamento permanente a Gmail'));
