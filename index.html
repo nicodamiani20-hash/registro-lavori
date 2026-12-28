@@ -138,7 +138,7 @@ html body.glass.mod #vbtn,html body.glass.mod #refbtn{background:rgba(255,255,25
 <script>(function(){
 var SC='https://www.googleapis.com/auth/gmail.readonly',SS='https://www.googleapis.com/auth/gmail.send',B='https://gmail.googleapis.com/gmail/v1/users/me/';
 function tok(){try{var o=JSON.parse(localStorage.getItem('gtok')||'null');if(o&&o.exp>Date.now())return o.t}catch(e){}return null}
-function gpx(){var c=window.company,g=c&&c.gp;return g&&g.u&&g.k?g:null}
+function gpx(){var c=window.__getCo?window.__getCo():window.company,g=c&&c.gp;return g&&g.u&&g.k?g:null}
 window.__gpx=gpx;window.__gok=function(){return !!(gpx()||tok())};
 async function pxCall(o){var g=gpx();var r=await fetch(g.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:g.k},o)),redirect:'follow'});
   if(!r.ok)throw {code:'px_'+r.status};var tx=await r.text(),j;try{j=JSON.parse(tx)}catch(x){throw {code:/accounts\.google|ServiceLogin|autorizz|authoriz/i.test(tx)?'px_auth':'px_html'}}if(j.s===401)throw {code:'px_key'};return j}
@@ -576,7 +576,7 @@ function ymd(d){var z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z
 var today=ymd(new Date()),month=today.slice(0,7);
 $('date').value=today;$('ps').value=today;$('pe').value=today;
 var tt;function status(t){$('st').textContent=t;if(/^(Salvato|Dati|Caricamento)/.test(t))return;var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(function(){e.style.display='none'},3500)}
-/*AZIENDA*/var company={};
+/*AZIENDA*/var company={};window.__getCo=function(){return company};
 function cmerge(j,soft){if(j&&j.company&&typeof j.company==='object'&&Object.keys(j.company).length&&!(soft&&Object.keys(company).length))company=j.company}
 var CO={un:false,t:0,tries:0,until:0};
 function coGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
