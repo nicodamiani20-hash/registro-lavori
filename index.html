@@ -2789,7 +2789,7 @@ function ficRender(){
     var tk=ti.value.trim();if(!tk&&!f.cid){status('Incolla il token');return}
     bs.disabled=true;bs.textContent='Collego\u2026';box.textContent='';
     try{
-      if(tk){var j=await window.__pxCall({ficSet:tk});if(j.s!==200)throw {message:'Lo script Google \u00e8 vecchio: fai il passo 1 (codice e Nuova versione)'}}
+      if(tk){var j=await window.__pxCall({ficSet:tk});if(j.s!==200)throw {message:'Lo script Google pubblicato \u00e8 ancora vecchio (risposta '+j.s+(j.d?' '+JSON.stringify(j.d).slice(0,80):'')+', indirizzo \u2026'+String((company.gp||{}).u||'').slice(-14)+'): in Gestisci deployment scegli Nuova versione'}}
       var d=await ficCall('get','/user/companies'),cs=((d.data||{}).companies||[]);
       if(!cs.length)throw {message:'Nessuna azienda accessibile con questo token'};
       var sc=mk('select');sc.style.cssText='width:100%;margin:4px 0';cs.forEach(function(c){var o=mk('option','',c.name);o.value=c.id;sc.appendChild(o)});if(f.cid)sc.value=f.cid;
