@@ -2861,7 +2861,7 @@ $('rfic').onclick=async function(){
       var doc={type:'invoice',entity:ent,date:today,visible_subject:rtitle(),currency:{id:'EUR'},language:{code:'it',name:'Italiano'},items_list:it,e_invoice:true,ei_data:{payment_method:'MP05'}};
       var tt=(await ficCall('post','/c/'+cid+'/issued_documents/totals',{data:doc})).data||{};
       var due=tt.amount_due!=null?tt.amount_due:(tt.amount_gross!=null?tt.amount_gross:tot);
-      doc.payments_list=[{amount:due,due_date:addDays(today,30),status:'not_paid'}];
+      doc.payments_list=[{amount:due,due_date:addDays(today,30),status:'not_paid',payment_terms:{days:30,type:'standard'}}];
       var cr=(await ficCall('post','/c/'+cid+'/issued_documents',{data:doc})).data||{};
       r.rows.forEach(function(x){x.fi=cr.id||1});save();
       B.textContent='Fattura creata \u2713';status('Fattura '+(cr.number?'n. '+cr.number+(cr.numeration||'')+' ':'')+'creata in Fatture in Cloud ('+eur.format(due)+'). Non \u00e8 stata inviata allo SDI: controllala e inviala da Fatture in Cloud.');
