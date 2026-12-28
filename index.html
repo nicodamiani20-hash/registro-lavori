@@ -480,8 +480,10 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
     <button class="pri" id="rdates" style="margin-bottom:10px">Date di tutti i lavori: invia</button>
     <div class="row"><button class="pri" id="rdprev">Solo date: anteprima</button><button class="pri" id="rdpdf">Solo date: PDF</button></div>
     <div class="row"><button class="pri" id="rprev">Anteprima</button><button class="pri" id="rpdf">Scarica PDF</button></div>
+    <button class="pri" id="rfic" style="width:100%;margin:0 0 8px;background:#0f8a6a;border-color:#0f8a6a">Crea fattura in Fatture in Cloud</button>
     <div class="row"><button class="pri" id="rsend">Invia per email</button><button class="pri" id="rwa"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1-.4-.1-.9-.3-1.6-.6-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.4-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.200 2.200 1.300.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.900.9c.3.1.5.2.5.3.1.2.1.8-.1 1.500z"/></svg>WhatsApp</button></div>
   </div>
+  <div class="card" id="ficc"></div>
 </section>
 
 <section id="s4" style="display:none">
@@ -1548,7 +1550,7 @@ function renderGroups(){
   });
 }
 function renderRecap(){
-  renderReady();fillRSel();
+  renderReady();fillRSel();if(window.__ficR)window.__ficR();
   var r=rrows(),T=$('rt'),b=0,s=0,k=0,ml=$('rmail');$('rpdf').textContent=isImput(r.c)?'Scarica Excel (modello Imput)':'Scarica PDF';T.textContent='';ml.textContent='';renderGroups();
   if(r.c&&r.c.email){var am=mk('a','','Scrivi a '+r.c.email);am.href='mailto:'+r.c.email+'?subject='+encodeURIComponent(rtitle());am.target='_blank';ml.appendChild(am)}
   var hr=mk('tr');['Data','Orario (ore nette)','Base','Extra','Descrizione extra','Km','Rimborso km','Spese extra','Totale'].forEach(function(h){hr.appendChild(mk('th','',h))});T.appendChild(hr);
@@ -2629,6 +2631,8 @@ function gpCode(k,wp,wk){return ["// Registro Lavori - collegamento permanente a
 "  try { o = JSON.parse(e.postData.contents); } catch (x) { return out({ s: 400 }); }",
 "  if (!o || o.k !== KEY) return out({ s: 401 });",
 "  if (o.p === 'ping') return out({ s: 200, d: { ok: true, email: Session.getEffectiveUser().getEmail() } });",
+"  if (o.ficSet !== undefined) { PropertiesService.getScriptProperties().setProperty('fic', String(o.ficSet || '')); return out({ s: 200, d: { ok: true } }); }",
+"  if (o.fic) return out(fic(o.fic));",
 "  if (o.batch) return out({ s: 200, d: UrlFetchApp.fetchAll(o.batch.filter(ok).map(function (p) { return req(p, 'get', null); })).map(res) });",
 "  if (!ok(o.p)) return out({ s: 400 });",
 "  return out(res(UrlFetchApp.fetch(req(o.p, o.m, o.b).url, req(o.p, o.m, o.b))));",
@@ -2641,6 +2645,16 @@ function gpCode(k,wp,wk){return ["// Registro Lavori - collegamento permanente a
 "  return r;",
 "}",
 "function res(r) { let d = null; try { d = JSON.parse(r.getContentText()); } catch (x) {} return { s: r.getResponseCode(), d: d }; }",
+"function fic(q) {",
+"  const t = PropertiesService.getScriptProperties().getProperty('fic');",
+"  if (!t) return { s: 412 };",
+"  const m = String(q.m || 'get').toLowerCase();",
+"  if (m !== 'get' && m !== 'post') return { s: 405 };",
+"  if (typeof q.p !== 'string' || !/^\\/(user\\/companies|c\\/\\d+\\/[A-Za-z0-9_\\/?=&%.+,()!*~'\\-]*)$/.test(q.p) || q.p.indexOf('..') >= 0) return { s: 400 };",
+"  const r = { method: m, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + t, Accept: 'application/json' } };",
+"  if (q.b) { r.contentType = 'application/json'; r.payload = JSON.stringify(q.b); }",
+"  return res(UrlFetchApp.fetch('https://api-v2.fattureincloud.it' + q.p, r));",
+"}",
 "function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }",
 "function doGet() { return ContentService.createTextOutput('Registro Lavori: collegamento attivo'); }",
 "function autorizza() { Logger.log(Session.getEffectiveUser().getEmail()); UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }); }",
@@ -2737,6 +2751,114 @@ function gpRender(){
   btn('Annulla',function(){GPOPEN=false;gpRender()});
 }
 gpRender();
+/*FIC*/function ficOn(){var g=company&&company.gp;return !!(g&&g.u&&g.k)}
+async function ficCall(m,p,b){var j=await window.__pxCall({fic:{m:m,p:p,b:b||null}});
+  if(j.s===412)throw {code:'fic_notoken',message:'Token di Fatture in Cloud non salvato'};
+  if(j.s===400&&!j.d)throw {code:'fic_path',message:'Lo script Google \u00e8 vecchio: aggiorna il codice (passo 1)'};
+  if(j.s>=400){var d=j.d||{},er=d.error||{},vr=er.validation_result||d.validation_result,msg=er.message||d.message||('errore '+j.s);
+    if(vr)msg+=': '+Object.keys(vr).map(function(k){return k+' '+[].concat(vr[k]).join(', ')}).join('; ');
+    throw {code:'fic_'+j.s,message:msg}}
+  return j.d}
+function ficErr(e){return (e&&e.message)||(e&&e.code)||'errore'}
+var FICOPEN=false;
+function ficRender(){
+  var C=$('ficc');if(!C)return;C.textContent='';var f=(company&&company.fic)||{};
+  C.appendChild(mk('div','k','Fatture in Cloud'));
+  if(!ficOn()){C.appendChild(mk('div','hint','Per collegare Fatture in Cloud serve prima il collegamento permanente a Gmail (scheda Email), perch\u00e9 usa lo stesso script Google.'));return}
+  var hint=function(t){C.appendChild(mk('div','hint',t))};
+  var st=function(t){var d=mk('div','');d.style.cssText='margin:12px 0 4px;font-weight:700';d.textContent=t;C.appendChild(d)};
+  var btn=function(t,fn,pri){var b=mk('button',pri?'pri':'',t);b.style.cssText='margin:4px 0;width:100%';b.onclick=fn;C.appendChild(b);return b};
+  if(f.cid&&!FICOPEN){
+    var t=mk('div','','\u2705 Collegato \u00b7 '+(f.cn||('azienda '+f.cid)));t.style.cssText='font-weight:700;margin:4px 0';C.appendChild(t);
+    hint('Nel rendiconto premi \u201cCrea fattura in Fatture in Cloud\u201d: la fattura viene creata nel tuo account ma NON viene inviata allo SDI. La controlli e la invii tu da Fatture in Cloud.');
+    hint('IVA delle righe: '+(f.vn||'\u2014')+' \u00b7 Bollo: '+(f.bn||'\u2014'));
+    var r=mk('div','row');r.style.marginTop='8px';
+    var b1=mk('button','','Prova collegamento');b1.onclick=async function(){b1.disabled=true;try{var d=await ficCall('get','/user/companies');status('Fatture in Cloud OK \u00b7 '+(((d.data||{}).companies||[]).length)+' aziende')}catch(e){status('Fatture in Cloud: '+ficErr(e))}b1.disabled=false};
+    var b2=mk('button','','Modifica');b2.onclick=function(){FICOPEN=true;ficRender()};
+    r.appendChild(b1);r.appendChild(b2);C.appendChild(r);return}
+  hint('Crea le fatture dal rendiconto direttamente nel tuo account Fatture in Cloud. Configurazione una volta sola, meglio da PC.');
+  if(!FICOPEN&&!f.cid){btn('Configura Fatture in Cloud',function(){FICOPEN=true;ficRender()},true);return}
+  st('1. Aggiorna lo script Google');hint('Copia il codice e incollalo al posto di tutto in Codice.gs (Apps Script). Salva, poi Esegui il deployment \u203a Gestisci deployment \u203a matita \u203a Nuova versione \u203a Esegui il deployment.');
+  btn('Copia codice aggiornato',function(){var g=company.gp,w=g.wa||{};gpCopy(gpCode(g.k,w.p,w.k),'Codice')},true);
+  st('2. Crea il token su Fatture in Cloud');hint('In Fatture in Cloud: Impostazioni \u203a Applicazioni collegate \u203a Collega una nuova applicazione (serve il Client ID della tua app, che crei nella sezione Sviluppatore). Dai questi permessi: Clienti (lettura), Fatture (lettura e scrittura), Impostazioni (lettura). Copia il token.');
+  btn('Apri Fatture in Cloud',function(){window.open('https://secure.fattureincloud.it/','_blank')});
+  st('3. Incolla il token e collega');
+  var ti=mk('input');ti.type='password';ti.placeholder='Token di Fatture in Cloud';ti.autocomplete='off';ti.style.cssText='width:100%;box-sizing:border-box;margin:4px 0';C.appendChild(ti);
+  var box=mk('div');C.appendChild(box);
+  var bs=btn('Collega',async function(){
+    var tk=ti.value.trim();if(!tk&&!f.cid){status('Incolla il token');return}
+    bs.disabled=true;bs.textContent='Collego\u2026';box.textContent='';
+    try{
+      if(tk){var j=await window.__pxCall({ficSet:tk});if(j.s!==200)throw {message:'Lo script Google \u00e8 vecchio: fai il passo 1 (codice e Nuova versione)'}}
+      var d=await ficCall('get','/user/companies'),cs=((d.data||{}).companies||[]);
+      if(!cs.length)throw {message:'Nessuna azienda accessibile con questo token'};
+      var sc=mk('select');sc.style.cssText='width:100%;margin:4px 0';cs.forEach(function(c){var o=mk('option','',c.name);o.value=c.id;sc.appendChild(o)});if(f.cid)sc.value=f.cid;
+      box.appendChild(mk('div','k','Azienda'));box.appendChild(sc);
+      var sv=mk('select'),sb=mk('select');sv.style.cssText=sb.style.cssText='width:100%;margin:4px 0';
+      var loadV=async function(){sv.textContent='';sb.textContent='';var vd=await ficCall('get','/c/'+sc.value+'/info/vat_types'),vs=(vd.data||[]).filter(function(v){return !v.is_disabled});
+        vs.forEach(function(v){var lab=(v.value!=null?v.value+'% ':'')+(v.description||'')+(v.ei_type?' ('+v.ei_type+')':'');[sv,sb].forEach(function(S){var o=mk('option','',lab);o.value=v.id;S.appendChild(o)})});
+        var fv=vs.filter(function(v){return /forfett|190\/2014|54.?89/i.test((v.description||'')+' '+(v.notes||''))})[0]||vs.filter(function(v){return v.ei_type==='N2.2'})[0];
+        var fb=vs.filter(function(v){return /art\.?\s*15/i.test((v.description||'')+' '+(v.notes||''))})[0]||vs.filter(function(v){return v.ei_type==='N1'})[0];
+        if(f.vid)sv.value=f.vid;else if(fv)sv.value=fv.id;if(f.bid)sb.value=f.bid;else if(fb)sb.value=fb.id};
+      await loadV();sc.onchange=function(){loadV().catch(function(e){status(ficErr(e))})};
+      box.appendChild(mk('div','k','IVA delle prestazioni (regime forfettario)'));box.appendChild(sv);
+      box.appendChild(mk('div','k','IVA del bollo (esclusa art. 15)'));box.appendChild(sb);
+      var ok=mk('button','pri','Salva');ok.style.cssText='width:100%;margin:8px 0';ok.onclick=function(){
+        var lab=function(S){var o=S.options[S.selectedIndex];return o?o.textContent:''};
+        company.fic={cid:+sc.value,cn:lab(sc),vid:+sv.value,vn:lab(sv),bid:+sb.value,bn:lab(sb)};save();FICOPEN=false;ficRender();status('Fatture in Cloud collegato')};
+      box.appendChild(ok);
+    }catch(e){status('Fatture in Cloud: '+ficErr(e));box.appendChild(mk('div','hint','Errore: '+ficErr(e)))}
+    bs.disabled=false;bs.textContent='Collega'},true);
+  if(f.cid)btn('Annulla',function(){FICOPEN=false;ficRender()});
+}
+function ficPick(cid,name){return new Promise(async function(ok,ko){
+  var o=mk('div');o.style.cssText='position:fixed;inset:0;z-index:42;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o);
+  var cd=mk('div','card');cd.style.cssText='width:100%;max-width:460px;max-height:85vh;overflow:auto;margin:0;border-radius:18px';o.appendChild(cd);
+  cd.appendChild(mk('div','k','Quale cliente di Fatture in Cloud \u00e8 \u201c'+name+'\u201d?'));
+  var q=mk('input');q.placeholder='Cerca';q.style.cssText='width:100%;box-sizing:border-box;margin:6px 0';cd.appendChild(q);var L=mk('div');cd.appendChild(L);L.textContent='Carico i clienti\u2026';
+  var close=function(v){o.remove();v?ok(v):ko({message:'annullato'})};
+  var bx=mk('button','','Annulla');bx.style.cssText='width:100%;margin-top:8px';bx.onclick=function(){close(null)};cd.appendChild(bx);
+  var all=[];try{for(var pg=1;pg<=10;pg++){var d=await ficCall('get','/c/'+cid+'/entities/clients?per_page=100&page='+pg+'&fieldset=basic'),a=d.data||[];all=all.concat(a);if(!d.next_page_url||!a.length)break}}catch(e){L.textContent='Errore: '+ficErr(e);return}
+  var norm=function(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'')};
+  var draw=function(){L.textContent='';var t=norm(q.value);var ls=all.filter(function(c){return !t||norm(c.name).indexOf(t)>=0||norm(c.vat_number).indexOf(t)>=0});
+    ls.sort(function(a,b){var n=norm(name),x=norm(a.name).indexOf(n.slice(0,6))>=0?0:1,y=norm(b.name).indexOf(n.slice(0,6))>=0?0:1;return x-y||String(a.name).localeCompare(b.name)});
+    ls.slice(0,60).forEach(function(c){var b=mk('button','',c.name+(c.vat_number?' \u00b7 '+c.vat_number:''));b.style.cssText='display:block;width:100%;text-align:left;margin:4px 0';b.onclick=function(){close(c)};L.appendChild(b)});
+    if(!ls.length)L.appendChild(mk('div','hint','Nessun cliente trovato. Crealo prima in Fatture in Cloud.'))};
+  q.value=name.split(/\s+/)[0];q.oninput=draw;draw()})}
+function addDays(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+$('rfic').onclick=async function(){
+  var r=rrows(),f=(company&&company.fic)||{},B=$('rfic');
+  if(!r.c){status('Scegli un cliente');return}if(!r.rows.length){status('Nessun lavoro per questo cliente nel periodo');return}
+  if(!ficOn()||!f.cid){status('Collega prima Fatture in Cloud (riquadro in fondo a questa pagina)');$('ficc').scrollIntoView({behavior:'smooth'});return}
+  var done=r.rows.filter(function(x){return x.fi});
+  var go=async function(){
+    B.disabled=true;B.textContent='Creo la fattura\u2026';
+    try{
+      var cid=f.cid,c=r.c;
+      if(!c.fic){var pk=await ficPick(cid,c.name);c.fic=pk.id;save()}
+      var ed=(await ficCall('get','/c/'+cid+'/entities/clients/'+c.fic)).data||{};
+      var ent={id:ed.id,name:ed.name,vat_number:ed.vat_number||'',tax_code:ed.tax_code||'',address_street:ed.address_street||'',address_postal_code:ed.address_postal_code||'',address_city:ed.address_city||'',address_province:ed.address_province||'',country:ed.country||'Italia',e_invoice:true,ei_code:ed.ei_code||'0000000'};
+      if(ed.certified_email)ent.certified_email=ed.certified_email;
+      var V={id:f.vid},it=[],tot=0,km=0,kq=0;
+      var fd=function(d){return new Date(d+'T12:00:00').toLocaleDateString('it-IT')};
+      r.rows.forEach(function(x){var o=rora(x),ds=[fd(x.d)];if(o)ds.push(o.join(', '));if(x.s&&x.sn)ds.push('Extra: '+x.sn);
+        var amt=Math.round((x.a+(x.s||0))*100)/100;tot+=amt;it.push({name:x.n||'Prestazione',description:ds.join(' \u00b7 '),net_price:amt,qty:1,vat:V,apply_withholding_taxes:false});
+        km+=kmv(x);kq+=(x.k||0)});
+      if(km>0){km=Math.round(km*100)/100;tot+=km;it.push({name:'Rimborso chilometrico',description:kq+' km',net_price:km,qty:1,vat:V,apply_withholding_taxes:false})}
+      r.ex.forEach(function(e){tot+=e.a;it.push({name:'Rimborso spese',description:e.label+' ('+fd(e.d)+')',net_price:e.a,qty:1,vat:V,apply_withholding_taxes:false})});
+      if(tot>77.47&&f.bid!=null)it.push({name:'Bollo in fattura',net_price:2,qty:1,not_taxable:true,vat:{id:f.bid}});
+      var today=new Date().toISOString().slice(0,10);
+      var doc={type:'invoice',entity:ent,date:today,visible_subject:rtitle(),currency:{id:'EUR'},language:{code:'it',name:'Italiano'},items_list:it,e_invoice:true,ei_data:{payment_method:'MP05'}};
+      var tt=(await ficCall('post','/c/'+cid+'/issued_documents/totals',{data:doc})).data||{};
+      var due=tt.amount_due!=null?tt.amount_due:(tt.amount_gross!=null?tt.amount_gross:tot);
+      doc.payments_list=[{amount:due,due_date:addDays(today,30),status:'not_paid'}];
+      var cr=(await ficCall('post','/c/'+cid+'/issued_documents',{data:doc})).data||{};
+      r.rows.forEach(function(x){x.fi=cr.id||1});save();
+      B.textContent='Fattura creata \u2713';status('Fattura '+(cr.number?'n. '+cr.number+(cr.numeration||'')+' ':'')+'creata in Fatture in Cloud ('+eur.format(due)+'). Non \u00e8 stata inviata allo SDI: controllala e inviala da Fatture in Cloud.');
+      setTimeout(function(){B.textContent='Crea fattura in Fatture in Cloud';B.disabled=false},4000);
+    }catch(e){if(e&&e.message==='annullato'){status('Annullato')}else{status('Fattura non creata: '+ficErr(e))}B.textContent='Crea fattura in Fatture in Cloud';B.disabled=false}};
+  if(done.length)askConfirm('Fattura gi\u00e0 creata?',[done.length+(done.length===1?' lavoro risulta':' lavori risultano')+' gi\u00e0 fatturati in Fatture in Cloud. Crearne un\u2019altra?'],go);else go()};
+ficRender();window.__ficR=function(){if(!FICOPEN)ficRender()};
 setTimeout(mailWatch,4000);setInterval(mailWatch,300000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)mailWatch()});
 var MFB=['mfA','mfC','mfO'];function mfSet(k,id){mailF=k;MFB.forEach(function(x){$(x).style.borderColor=x===id?'var(--ac)':''});$('mailr').onclick()}
