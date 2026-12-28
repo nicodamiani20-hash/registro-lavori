@@ -408,13 +408,15 @@ body:not(.spl-done) #app,body:not(.spl-done) main{animation:splApp .7s ease 2s b
 body.calv .brand,body.calv .tabs{max-width:608px;margin-left:auto!important;margin-right:auto!important}
 body.calv.v-pc .brand,body.calv.v-pc .tabs{max-width:1176px}
 body.calv #refbtn{right:0}body.calv #vbtn{right:38px}
+
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}.vf{display:block}.vf .k{display:block;margin-bottom:3px}.vf input{width:100%;box-sizing:border-box;margin:0}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div id="splbox"><img id="splimg" alt="" width="132" height="132"><div id="spltit">REGISTRO LAVORI</div></div></div>
 <main>
 <div class="brand"><h1>Registro Lavori</h1><button id="mbtn" aria-label="Menu" title="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="vbtn" aria-label="Vista" title="Vista: telefono o PC">▯</button><button id="refbtn" aria-label="Aggiorna la pagina" title="Aggiorna">⟳</button><div id="vmenu"></div></div>
-<div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button></div>
+<div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b17">Macchina</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button></div>
 
 <div class="card" id="sumcard">
   <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><b id="mlabel"></b><button id="next" aria-label="Mese successivo">›</button></div>
@@ -536,6 +538,7 @@ body.calv #refbtn{right:0}body.calv #vbtn{right:38px}
   <div class="card"><div class="k" style="margin-bottom:8px">Categorie spese</div><div class="row"><input type="text" id="catn" placeholder="Nuova voce (es. Pedaggi)" maxlength="40"><button id="catadd">Aggiungi</button></div><div id="catl"></div></div>
 </section>
 
+<section id="s17" style="display:none"><div id="veh"></div></section>
 <section id="s16" style="display:none">
   <div id="docR"></div>
   <input type="file" id="docin" accept="image/*,application/pdf" style="display:none">
@@ -1273,12 +1276,12 @@ function render(){
   $('spct').textContent=pct(o,i);$('sw').textContent=dd.w;$('sh').textContent=dd.h;
   var tk=0,tkr=0,tho=0;list.forEach(function(e){if(e.t==='lavoro'){tk+=e.k||0;tkr+=kmv(e);tho+=hrs(e)}});$('sore').textContent=tho?fh(tho):'\u2014';$('skm').textContent=(Math.round(tk*10)/10)+' km';$('skr').textContent=eur.format(tkr);
   $('pbar').style.width=(i>0?Math.min(100,o/i*100):(o>0?100:0))+'%';
-  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
-  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
+  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
+  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16,17].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
   fillSel($('cSel'));fillSel($('pSel'));hint();fillCat();fillW(false);
   if($('pa').value==='')setAmt('pSel','pa');
   if(type==='lavoro'&&$('amt').value==='')setAmt('cSel','amt');
-  renderCal();renderClients();renderRecap();renderSpese();renderDash();renderUnpaid();renderTax();renderF24();renderImp();if(tab===13)renderAtts();if(tab===14)renderLuoghi();if(tab===16)renderDocs();if(tab===9)renderBk();
+  renderCal();renderClients();renderRecap();renderSpese();renderDash();renderUnpaid();renderTax();renderF24();renderImp();if(tab===13)renderAtts();if(tab===14)renderLuoghi();if(tab===16)renderDocs();if(tab===17)renderVeh();if(tab===9)renderBk();
 }
 function blockOf(x){
   var a=x.d,b=x.d;
@@ -1932,7 +1935,7 @@ function setType(t){type=t;$('pcard').style.display=t==='lavoro'?'':'none';$('s0
 function shift(n){var p=month.split('-'),d=new Date(+p[0],+p[1]-1+n,1);month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);sel=null;render()}
 $('prev').onclick=function(){shift(-1)};$('next').onclick=function(){shift(1)};
 try{var rt0=+sessionStorage.getItem('rl_tab');if(rt0>1){sessionStorage.removeItem('rl_tab');setTimeout(function(){var bb=$('b'+rt0);if(bb)bb.click()},50)}else sessionStorage.removeItem('rl_tab')}catch(e){}
-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);usel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8){gpRender();if(!mailLoaded)loadMail()}}});
+[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);usel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8){gpRender();if(!mailLoaded)loadMail()}}});
 $('tSpesa').onclick=function(){setType('spesa')};$('tLavoro').onclick=function(){setType('lavoro')};
 $('cSel').onchange=function(){setAmt('cSel','amt');hint()};
 $('pSel').onchange=function(){setAmt('pSel','pa')};
@@ -2246,7 +2249,7 @@ function renderSpese(){
   ml.forEach(function(x){lc.appendChild(entryRow(x,true))});C.appendChild(lc);
 }
 
-/*VEICOLO*/function vehDef(){return {m:'MINI Clubman Cooper D 2016 \u00b7 150 CV',t:'',aci:0.5371,l100:5.5,fuel:2.13,man:0.05,fix:1950,kmy:15000}}
+/*VEICOLO*/function vehDef(){return {m:'MINI Clubman Cooper D 2016 \u00b7 150 CV',t:'',aci:0.5371,l100:5.5,fuel:2.13,man:0.05,fix:1950,kmy:15000,auto:true,fuelAt:''}}
 function vehCfg(){var v=(company&&company.veh)||{},o={},D=vehDef();Object.keys(D).forEach(function(k){o[k]=v[k]!=null&&v[k]!==''?v[k]:D[k]});return o}
 function vehReal(v){return v.l100/100*v.fuel+(+v.man)+(v.kmy>0?v.fix/v.kmy:0)}
 var VEHOPEN;
@@ -2268,8 +2271,8 @@ function vehCard(C,y,m,key,pl){
   if(vs>0)stat(g,'Spese veicolo registrate',eur.format(vs)+(km?' \u00b7 '+f2(vs/km)+' \u20ac/km':''),'out');
   if(km>0)stat(g,'Rimborso medio',f2(rim/km)+' \u20ac/km');
   c.appendChild(g);
-  var tb=mk('button','',VEHOPEN?'Chiudi impostazioni veicolo':'Impostazioni veicolo e calcolo \u20ac/km');tb.style.cssText='width:100%;margin-top:10px';tb.onclick=function(){VEHOPEN=!VEHOPEN;renderSpese()};c.appendChild(tb);
-  if(VEHOPEN){
+  var tb=mk('button','','Apri la sezione Macchina');tb.style.cssText='width:100%;margin-top:10px';tb.onclick=function(){$('b17').click()};c.appendChild(tb);
+  if(false){
     var F=[['m','Veicolo','text'],['t','Targa (facoltativa)','text'],['aci','Costo ACI \u20ac/km (tabella 2026)','number'],['l100','Consumo reale (l/100 km)','number'],['fuel','Prezzo gasolio (\u20ac/l)','number'],['man','Manutenzione + gomme (\u20ac/km)','number'],['fix','Costi fissi annui \u20ac (bollo, assicurazione, revisione, svalutazione)','number'],['kmy','Km totali all\u2019anno (anche privati)','number']];
     var box=mk('div');box.style.marginTop='10px';var ins={};
     F.forEach(function(x){var l=mk('div','k',x[1]);l.style.marginTop='8px';box.appendChild(l);var i=mk('input');i.type=x[2];if(x[2]==='number')i.step='any';i.value=v[x[0]];i.style.cssText='width:100%;box-sizing:border-box;margin:2px 0';ins[x[0]]=i;box.appendChild(i)});
@@ -2281,6 +2284,60 @@ function vehCard(C,y,m,key,pl){
     var rs=mk('button','','Valori predefiniti');rs.style.cssText='width:100%;margin-top:6px';rs.onclick=function(){var D=vehDef();Object.keys(ins).forEach(function(k){ins[k].value=D[k]});up()};box.appendChild(rs);
     c.appendChild(box)}
   C.appendChild(c);
+}
+/*MACCHINA*/var VYEAR=null,VSAVE=null;
+function vehSet(o){if(!company||typeof company!=='object')company={};company.veh=Object.assign(vehCfg(),o);save()}
+function vehFuelAuto(force,cb){
+  var v=vehCfg();if(!window.__gpx||!window.__gpx()){if(cb)cb('nolink');return}
+  if(!force&&(!v.auto||v.fuelAt===today)){if(cb)cb('skip');return}
+  window.__pxCall({fuel:1}).then(function(j){
+    if(j.s===200&&j.d&&j.d.diesel){vehSet({fuel:j.d.diesel,fuelAt:today,fuelSrc:j.d.data||''});if(cb)cb('ok',j.d);if(tab===17||tab===4)render()}
+    else if(cb)cb(j.s===400?'old':'err')}).catch(function(){if(cb)cb('err')})}
+setTimeout(function(){vehFuelAuto(false)},7000);
+function renderVeh(){
+  var V=$('veh');if(!V)return;V.textContent='';V.className='u2';
+  var v=vehCfg(),f3=function(x){return (+x).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:3})};
+  // AUTO
+  var c1=mk('div','card');c1.appendChild(mk('div','k','La tua auto'));
+  var F=[['m','Veicolo','text'],['t','Targa','text'],['l100','Consumo reale (l/100 km)','number'],['fuel','Prezzo gasolio (\u20ac/l)','number'],['man','Manutenzione + gomme (\u20ac/km)','number'],['fix','Costi fissi annui \u20ac (bollo, assicurazione, revisione, svalutazione)','number'],['kmy','Km totali all\u2019anno (anche privati)','number'],['aci','Costo tabella ACI (\u20ac/km)','number']];
+  var gr=mk('div','vgrid'),ins={};
+  F.forEach(function(x){var w=mk('label','vf');w.appendChild(mk('span','k',x[1]));var i=mk('input');i.type=x[2];if(x[2]==='number'){i.step='any';i.inputMode='decimal'}i.value=v[x[0]];ins[x[0]]=i;w.appendChild(i);gr.appendChild(w)});
+  c1.appendChild(gr);
+  var au=mk('label','ck');var cb=mk('input');cb.type='checkbox';cb.checked=v.auto!==false;au.appendChild(cb);au.appendChild(document.createTextNode(' Prezzo gasolio automatico (mediana self nazionale MIMIT, aggiornata ogni giorno)'));au.style.marginTop='10px';c1.appendChild(au);
+  var fl=mk('div','hint',v.fuelAt?('Prezzo aggiornato il '+new Date(v.fuelAt+'T12:00:00').toLocaleDateString('it-IT')+(v.fuelSrc?' (dati MIMIT del '+v.fuelSrc+')':'')):'Prezzo inserito a mano');c1.appendChild(fl);
+  var ub=mk('button','','Aggiorna prezzo gasolio ora');ub.style.cssText='width:100%;margin-top:8px';ub.onclick=function(){ub.disabled=true;ub.textContent='Aggiorno\u2026';vehFuelAuto(true,function(r,d){ub.disabled=false;ub.textContent='Aggiorna prezzo gasolio ora';
+    status(r==='ok'?'Gasolio aggiornato: '+f3(d.diesel)+' \u20ac/l':r==='nolink'?'Serve il collegamento permanente (scheda Email)':r==='old'?'Aggiorna lo script Google (scheda Email \u203a Configura WhatsApp \u203a Copia codice aggiornato, poi Nuova versione)':'Prezzo non disponibile ora, riprova pi\u00f9 tardi');if(r==='ok')renderVeh()})};c1.appendChild(ub);
+  V.appendChild(c1);
+  // CALCOLO
+  var c2=mk('div','card');c2.appendChild(mk('div','k','Costo al km'));var out=mk('div');c2.appendChild(out);V.appendChild(c2);
+  var rd=function(){var o={};F.forEach(function(x){var s0=ins[x[0]].value;o[x[0]]=x[2]==='number'?parseFloat(String(s0).replace(',','.'))||0:s0.trim()});o.auto=cb.checked;return o};
+  var calc=function(o){out.textContent='';var fu=o.l100/100*o.fuel,fx=o.kmy>0?o.fix/o.kmy:0,tot=fu+(+o.man)+fx;
+    var big=mk('div','u2big',f3(tot)+' \u20ac/km');big.style.color='var(--tx)';out.appendChild(big);out.appendChild(mk('div','u2sub','Costo reale stimato \u00b7 solo uso (senza costi fissi): '+f3(fu+(+o.man))+' \u20ac/km'));
+    var g=mk('div','grid');stat(g,'Carburante',f3(fu)+' \u20ac/km');stat(g,'Manutenzione + gomme',f3(+o.man)+' \u20ac/km');stat(g,'Costi fissi',f3(fx)+' \u20ac/km');stat(g,'Tabella ACI 2026',f3(+o.aci)+' \u20ac/km');out.appendChild(g);
+    var rates=clients.filter(function(c){return +c.kmr>0}).map(function(c){return c.name+' '+f3(+c.kmr)});
+    if(rates.length)out.appendChild(mk('div','hint','Rimborsi dei clienti (\u20ac/km): '+rates.join(' \u00b7 ')));
+    out.appendChild(mk('div','hint','La tabella ACI esce ogni anno a fine dicembre: a gennaio aggiorna il valore ACI.'))};
+  calc(v);
+  Object.keys(ins).concat(['auto']).forEach(function(k){var el=k==='auto'?cb:ins[k];el.oninput=el.onchange=function(){var o=rd();calc(o);clearTimeout(VSAVE);VSAVE=setTimeout(function(){vehSet(o);status('Dati auto salvati');drawYear()},700)}});
+  // ANNO
+  var c3=mk('div','card');V.appendChild(c3);
+  var drawYear=function(){
+    var vv=vehCfg(),real=vehReal(vv),ys={};ys[today.slice(0,4)]=1;entries.forEach(function(e){if(e.t==='lavoro'&&e.k)ys[e.d.slice(0,4)]=1});
+    if(!VYEAR||!ys[VYEAR])VYEAR=today.slice(0,4);c3.textContent='';
+    var hd=mk('div','dch');hd.appendChild(mk('div','k','Km di lavoro e costi \u00b7 '+VYEAR));var sl=mk('select');sl.style.cssText='margin:0;width:auto';Object.keys(ys).sort().reverse().forEach(function(y){var o=mk('option','',y);o.value=y;sl.appendChild(o)});sl.value=VYEAR;sl.onchange=function(){VYEAR=this.value;drawYear()};hd.appendChild(sl);c3.appendChild(hd);
+    var vre=/veicol|carbur|gasol|benzin|telepass|pedagg|autostrad|auto\b|gomm|meccanic|tagliand|bollo auto|parchegg/i;
+    var sc=mk('div','scroll');var T=mk('table','dtab');var h=mk('tr');['Mese','Km','Rimborsi','Costo stimato','Differenza','Spese auto registrate'].forEach(function(t){h.appendChild(mk('th','',t))});T.appendChild(h);
+    var tk=0,tr_=0,tc=0,ts=0;
+    for(var q=12;q>=1;q--){var mk_=VYEAR+'-'+(q<10?'0':'')+q;if(mk_>today.slice(0,7))continue;
+      var L=entries.filter(function(e){return e.t==='lavoro'&&e.d.slice(0,7)===mk_}),km=L.reduce(function(a,e){return a+(+e.k||0)},0),ri=L.reduce(function(a,e){return a+kmv(e)},0),co=km*real,sp=entries.filter(function(e){return e.t==='spesa'&&e.d.slice(0,7)===mk_&&vre.test((e.cat||'')+' '+(e.n||''))}).reduce(function(a,e){return a+e.a},0);
+      tk+=km;tr_+=ri;tc+=co;ts+=sp;
+      var r=mk('tr',mk_===today.slice(0,7)?'cur':'');var m0=mk('td','',mname(mk_,{month:'long'}));m0.style.textTransform='capitalize';r.appendChild(m0);
+      r.appendChild(mk('td','',km?(Math.round(km*10)/10).toLocaleString('it-IT'):'\u2014'));r.appendChild(mk('td','in',ri?eur.format(ri):'\u2014'));r.appendChild(mk('td','out',co?eur.format(co):'\u2014'));
+      var df=ri-co;r.appendChild(mk('td',df>=0?'in':'out',km?(df>=0?'+':'')+eur.format(df):'\u2014'));r.appendChild(mk('td','',sp?eur.format(sp):'\u2014'));T.appendChild(r)}
+    var t=mk('tr','tot');var dfT=tr_-tc;['Totale',(Math.round(tk*10)/10).toLocaleString('it-IT')+' km',eur.format(tr_),eur.format(tc),(dfT>=0?'+':'')+eur.format(dfT),eur.format(ts)].forEach(function(x,k){t.appendChild(mk('td',k===2?'in':k===3?'out':k===4?(dfT>=0?'in':'out'):'',x))});T.appendChild(t);
+    sc.appendChild(T);c3.appendChild(sc);
+    c3.appendChild(mk('div','hint','Costo stimato = km di lavoro \u00d7 '+f3(real)+' \u20ac/km. Le spese auto registrate sono quelle con voce o descrizione legata all\u2019auto (carburante, telepass, tagliando, gomme\u2026).'))};
+  drawYear();
 }
 var F24C=[['2026-02-06',314.90,'F24 · INAIL autoliquidazione (scad. 16/02)'],['2026-02-06',725.52,'F24 · INPS contributi fissi 2025 (scad. 16/02)'],['2026-02-23',16,'F24 · Bollo fatture elettroniche IV trim. 2025 (scad. 28/02)'],['2026-05-05',735.37,'F24 · INPS contributi fissi (scad. 18/05)'],['2026-05-22',4,'F24 · Bollo fatture elettroniche I trim. 2026 (scad. 31/05)'],['2026-06-15',53,'F24 · Diritto camerale 2026 (scad. 30/06)'],['2026-06-24',6913.95,'F24 · Imposta sostitutiva saldo 2025 + 1° acconto 2026 e INPS sul reddito (scad. 20/07)'],['2026-07-29',735.37,'F24 · INPS contributi fissi (scad. 20/08)'],['2026-09-21',14,'F24 · Bollo fatture elettroniche II trim. 2026 (scad. 30/09)'],['2026-11-06',735.37,'F24 · INPS contributi fissi (scad. 16/11)'],['2026-11-13',4216.95,'F24 · 2° acconto imposta sostitutiva e INPS acconto (scad. 30/11)'],['2026-11-13',12,'F24 · Bollo fatture elettroniche III trim. 2026 (scad. 30/11)']];
 var PFC=[['2026-03-05',765.09,'Parcella commercialista (proforma n. 661 del 31/12/25) · contabilità 2025, registri e supporti 2025, liquidazione acconto tasse, bollo virtuale e F24'],['2026-05-22',342.58,'Parcella commercialista (proforma n. 89 del 31/03/26) · elaborazioni forfettario 2025, DURC, firma digitale, bollo virtuale e F24, mod. 10SM 2026'],['2026-09-01',234.73,'Parcella commercialista (proforma n. 248 del 30/06/26) · richiesta patente a crediti, DURC, diritto camerale, bollo virtuale e F24'],['2026-11-20',236,'Parcella commercialista (proforma n. 546 del 30/09/26) · bollo virtuale II trim., F24 on-line, mod. Redditi e invio telematico']];
@@ -2723,6 +2780,7 @@ function gpCode(k,wp,wk){return ["// Registro Lavori - collegamento permanente a
 "  if (o.p === 'ping') return out({ s: 200, d: { ok: true, email: Session.getEffectiveUser().getEmail() } });",
 "  if (o.ficSet !== undefined) { PropertiesService.getScriptProperties().setProperty('fic', String(o.ficSet || '')); return out({ s: 200, d: { ok: true } }); }",
 "  if (o.fic) return out(fic(o.fic));",
+"  if (o.fuel) return out(fuel());",
 "  if (o.batch) return out({ s: 200, d: UrlFetchApp.fetchAll(o.batch.filter(ok).map(function (p) { return req(p, 'get', null); })).map(res) });",
 "  if (!ok(o.p)) return out({ s: 400 });",
 "  return out(res(UrlFetchApp.fetch(req(o.p, o.m, o.b).url, req(o.p, o.m, o.b))));",
@@ -2744,6 +2802,23 @@ function gpCode(k,wp,wk){return ["// Registro Lavori - collegamento permanente a
 "  const r = { method: m, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + t, Accept: 'application/json' } };",
 "  if (q.b) { r.contentType = 'application/json'; r.payload = JSON.stringify(q.b); }",
 "  return res(UrlFetchApp.fetch('https://api-v2.fattureincloud.it' + q.p, r));",
+"}",
+"function fuel() {",
+"  const C = CacheService.getScriptCache(), k = 'fuel1', c = C.get(k);",
+"  if (c) return { s: 200, d: JSON.parse(c) };",
+"  const r = UrlFetchApp.fetch('https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv', { muteHttpExceptions: true });",
+"  if (r.getResponseCode() !== 200) return { s: 502 };",
+"  const L = r.getContentText('UTF-8').split(/\\r?\\n/);",
+"  let h0 = 0; while (h0 < 3 && (L[h0] || '').toLowerCase().indexOf('desccarburante') < 0) h0++;",
+"  const sep = (L[h0] || '').indexOf('|') >= 0 ? '|' : ';', H = (L[h0] || '').toLowerCase().split(sep), iC = H.indexOf('desccarburante'), iP = H.indexOf('prezzo'), iS = H.indexOf('isself');",
+"  if (iC < 0 || iP < 0 || iS < 0) return { s: 500 };",
+"  const v = [];",
+"  for (let i = h0 + 1; i < L.length; i++) { const f = L[i].split(sep); if (f.length <= Math.max(iC, iP, iS)) continue; if (/^gasolio$/i.test(f[iC].trim()) && f[iS].trim() === '1') { const p = parseFloat(f[iP].replace(',', '.')); if (p > 1 && p < 4) v.push(p); } }",
+"  if (!v.length) return { s: 500 };",
+"  v.sort(function (a, b) { return a - b; });",
+"  const d = { diesel: Math.round(v[Math.floor(v.length / 2)] * 1000) / 1000, n: v.length, data: (L[0] || '').replace(/[^0-9-]/g, '') };",
+"  C.put(k, JSON.stringify(d), 21600);",
+"  return { s: 200, d: d };",
 "}",
 "function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }",
 "function doGet() { return ContentService.createTextOutput('Registro Lavori: collegamento attivo'); }",
