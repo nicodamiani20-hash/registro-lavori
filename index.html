@@ -145,6 +145,15 @@ html body.glass.mod #vbtn,html body.glass.mod #refbtn{background:rgba(255,255,25
 .dtab td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap;font-variant-numeric:tabular-nums}.dtab td.in{color:var(--in)}.dtab td.out{color:var(--out)}
 .dtab tr.cur td{background:color-mix(in srgb,var(--ac) 12%,transparent)}.dtab tr.tot td{font-weight:700;border-bottom:0;border-top:2px solid var(--tx)}
 @media (max-width:640px){.dhero{grid-template-columns:1fr}.dh-r{border-left:0;padding-left:0;border-top:1px solid var(--bd);padding-top:12px;grid-template-columns:repeat(3,1fr)}.dh-it .v{font-size:15px}}
+
+#unp.u2{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px}#unp.u2>*{margin:0;min-width:0}
+.u2hero{display:grid;grid-template-columns:1fr 1.2fr;gap:20px;align-items:center}
+.u2big{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.5px;line-height:1.1;margin:4px 0}.u2sub{color:var(--mut);font-size:13px}
+.u2r{display:grid;gap:12px}.u2age{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.u2ai .v{font-size:16px;margin-top:2px}.u2ai .bar{margin-top:6px}
+.u2grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-items:start}.u2grid>.card{margin:0}
+.u2meta{font-size:12px;color:var(--mut);margin:-4px 0 6px}.u2meta.late{color:var(--out)}
+.u2chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;margin-left:8px;vertical-align:1px;background:var(--bd);color:var(--mut)}.u2chip.mid{background:rgba(224,160,48,.18);color:#e0a030}.u2chip.late{background:color-mix(in srgb,var(--out) 18%,transparent);color:var(--out)}
+@media (max-width:640px){.u2hero{grid-template-columns:1fr}.u2grid{grid-template-columns:1fr}.u2age .v{font-size:13px}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2926,23 +2935,35 @@ function renderUnpaid(){
   var U=$('unp');U.textContent='';
   var allU=entries.filter(function(e){return e.t==='lavoro'&&!e.p}),uy={};uy[today.slice(0,4)]=1;allU.forEach(function(e){uy[e.d.slice(0,4)]=1});
   if(usel!=='all'&&!uy[usel])usel='all';
-  var TW=mk('div','unptop'),CW=mk('div','unpc'),fc=mk('div','card'),fs=mk('select');fs.style.margin='0';
-  var fo=mk('option','','Tutti gli anni');fo.value='all';fs.appendChild(fo);
-  Object.keys(uy).sort().reverse().forEach(function(y){var o=mk('option','','Anno '+y);o.value=y;fs.appendChild(o)});
-  fs.value=usel;fs.onchange=function(){usel=this.value;armed=null;renderUnpaid()};fc.appendChild(fs);TW.appendChild(fc);U.appendChild(TW);
+  U.className='u2';
   var list=allU.filter(function(e){return usel==='all'||e.d.slice(0,4)===usel}).sort(function(a,b){return a.d.localeCompare(b.d)});
   var tot=list.reduce(function(a,e){return a+owed(e)},0);
-  var top=mk('div','card');top.appendChild(mk('div','k','Giornate non ancora pagate'+(usel==='all'?'':' \u00b7 '+usel)));
-  var g=mk('div','grid');stat(g,'Da incassare',eur.format(tot),'out');stat(g,'Giornate',String(list.length));top.appendChild(g);TW.appendChild(top);U.appendChild(CW);
-  if(!list.length){U.appendChild(mk('div','card empty','Tutte le giornate risultano pagate.'));return}
+  var age=function(d){return Math.max(0,Math.round((new Date(today+'T12:00:00')-new Date(d+'T12:00:00'))/86400000))};
+  // HERO: filtro anno + riepilogo
+  var H=mk('div','card u2hero'),hl=mk('div','u2l'),hr=mk('div','u2r');
+  hl.appendChild(mk('div','k','Da incassare'+(usel==='all'?'':' \u00b7 '+usel)));hl.appendChild(mk('div','u2big out',eur.format(tot)));
+  var cls={};list.forEach(function(e){cls[e.c||0]=1});var ncl=Object.keys(cls).length,old=list.length?age(list[0].d):0;
+  hl.appendChild(mk('div','u2sub',list.length?(list.length+(list.length===1?' giornata':' giornate')+' \u00b7 '+ncl+(ncl===1?' cliente':' clienti')+' \u00b7 la pi\u00f9 vecchia ha '+old+' giorni'):'Nessuna giornata da incassare'));
+  var fs=mk('select');fs.style.margin='0';var fo=mk('option','','Tutti gli anni');fo.value='all';fs.appendChild(fo);
+  Object.keys(uy).sort().reverse().forEach(function(y){var o=mk('option','','Anno '+y);o.value=y;fs.appendChild(o)});
+  fs.value=usel;fs.onchange=function(){usel=this.value;armed=null;renderUnpaid()};hr.appendChild(fs);
+  // fasce di anzianit\u00e0
+  var bk=[[0,30,'Entro 30 gg','var(--mut)'],[31,60,'31\u201360 gg','#e0a030'],[61,1e9,'Oltre 60 gg','var(--out)']];
+  var bars=mk('div','u2age');bk.forEach(function(b){var v=list.filter(function(e){var a=age(e.d);return a>=b[0]&&a<=b[1]}).reduce(function(a,e){return a+owed(e)},0);
+    var it=mk('div','u2ai');var lb=mk('div','k');var dt=mk('i','dot');dt.style.background=b[3];lb.appendChild(dt);lb.appendChild(document.createTextNode(b[2]));it.appendChild(lb);it.appendChild(mk('div','v',eur.format(v)));
+    var br=mk('div','bar');var bi=mk('i');bi.style.cssText='display:block;height:100%;background:'+b[3]+';width:'+(tot?v/tot*100:0)+'%';br.appendChild(bi);it.appendChild(br);bars.appendChild(it)});
+  hr.appendChild(bars);H.appendChild(hl);H.appendChild(hr);U.appendChild(H);
+  var CW=mk('div','u2grid');U.appendChild(CW);
+  if(!list.length){CW.appendChild(mk('div','card empty','Tutte le giornate risultano pagate.'));return}
   var by={},order=[];
   list.forEach(function(e){var k=e.c||0;if(!by[k]){by[k]=[];order.push(k)}by[k].push(e)});
-  order.sort(function(a,b){var x=cl(a),y=cl(b);return (x?x.name:'~').localeCompare(y?y.name:'~')});
+  var subOf=function(k){return by[k].reduce(function(a,e){return a+owed(e)},0)};order.sort(function(a,b){return subOf(b)-subOf(a)});
   order.forEach(function(k){
     var c=cl(k),rows=by[k],sub=rows.reduce(function(a,e){return a+owed(e)},0);
     var card=mk('div','card'),hd=mk('div','it');hd.style.borderBottom='none';
     var nm=mk('b','');var dot=mk('i','dot');dot.style.background=c?c.color:'#888';nm.appendChild(dot);nm.appendChild(document.createTextNode(c?c.name:'Senza cliente'));
     hd.appendChild(nm);hd.appendChild(mk('b','out',eur.format(sub)));card.appendChild(hd);
+    var oa=age(rows[0].d),mt=mk('div','u2meta',rows.length+(rows.length===1?' giornata':' giornate')+' \u00b7 pi\u00f9 vecchia '+oa+' gg fa');if(oa>60)mt.classList.add('late');card.appendChild(mt);
     var gl=[],cu=null;
     rows.forEach(function(e){
       var kk=(e.n||'').trim().toLowerCase();
@@ -2955,6 +2976,7 @@ function renderUnpaid(){
       if(gr.length>1||(e0.n||'').trim()){var ds=mk('div','',(gr.length>1?gr.length+' giorni'+((e0.n||'').trim()?' \u00b7 ':''):'')+(e0.n||'').trim());ds.style.cssText='font-size:13px;color:var(--mut);margin-top:2px';d.appendChild(ds)}
       var a=mk('b','',eur.format(gr.reduce(function(t,e){return t+owed(e)},0))),bt=mk('button','','Pagata');
       bt.onclick=function(){gr.forEach(function(e){e.p=true});save();render();status(gr.length>1?gr.length+' giornate segnate come pagate':'Giornata segnata come pagata')};
+      var ag=age(e0.d),chip=mk('span','u2chip'+(ag>60?' late':ag>30?' mid':''),ag+' gg');d.firstChild&&d.insertBefore(chip,d.childNodes[1]||null);
       r.appendChild(d);r.appendChild(a);r.appendChild(bt);card.appendChild(r);
     });
     var all=mk('button','pri',armed===k?'Conferma: segna tutte pagate':'Segna tutte pagate ('+rows.length+')');
