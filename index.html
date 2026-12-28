@@ -2244,7 +2244,7 @@ function local(){var en=[],cs=[],ct;try{var j=JSON.parse(localStorage.getItem('l
 var ysp=+today.slice(0,4);
 var msp=+today.slice(5,7),csp='*';
 function renderSpese(){
-  var all=entries.filter(function(e){return e.t==='spesa'}),yrs={};all.forEach(function(e){yrs[e.d.slice(0,4)]=1});yrs[ysp]=1;yrs[today.slice(0,4)]=1;
+  var all=entries.filter(function(e){return e.t==='spesa'}),yrs={};entries.forEach(function(e){yrs[e.d.slice(0,4)]=1});yrs[ysp]=1;yrs[today.slice(0,4)]=1;yrs[+today.slice(0,4)+1]=1;
   var ye=Object.keys(yrs).sort().reverse(),ys_=$('ysel'),ms_=$('msel');
   ys_.textContent='';ye.forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent=y;ys_.appendChild(o)});ys_.value=String(ysp);
   ms_.textContent='';var oa=document.createElement('option');oa.value='0';oa.textContent='Tutto l\u2019anno';ms_.appendChild(oa);for(var q=1;q<=12;q++){var o=document.createElement('option');o.value=q;o.textContent=mname(ysp+'-'+(q<10?'0':'')+q,{month:'long'});ms_.appendChild(o)}ms_.value=String(msp);
@@ -2397,7 +2397,7 @@ var dsel=today.slice(0,4),dfm=null;
 function nextM(k){var p=k.split('-'),d=new Date(+p[0],+p[1],1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
 function stat(parent,label,val,cls){var d=mk('div');d.appendChild(mk('div','k',label));d.appendChild(mk('div','v'+(cls?' '+cls:''),val));parent.appendChild(d)}
 function renderDash(){
-  var yrs={};yrs[today.slice(0,4)]=1;entries.forEach(function(e){yrs[e.d.slice(0,4)]=1});
+  var yrs={};yrs[today.slice(0,4)]=1;yrs[+today.slice(0,4)+1]=1;entries.forEach(function(e){yrs[e.d.slice(0,4)]=1});
   var sel=$('dSel'),v=dsel;sel.textContent='';
   var oa=mk('option','','Tutto il periodo');oa.value='all';sel.appendChild(oa);
   Object.keys(yrs).sort().reverse().forEach(function(y){var o=mk('option','','Anno '+y);o.value=y;sel.appendChild(o)});
