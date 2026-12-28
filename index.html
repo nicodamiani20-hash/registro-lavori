@@ -985,7 +985,10 @@ function save(){
   else{try{localStorage.setItem('ledger2',JSON.stringify(snap()));status('Salvato solo su questo dispositivo')}catch(e){status('Impossibile salvare')}}
 }
 function kmv(e){if(e.kmo!=null)return e.k?e.kmo:0;var c=e.c?cl(e.c):null;return e.k&&c&&c.kmr?Math.round(e.k*c.kmr*100)/100:0}
-function sum(l,t){return l.filter(function(e){return e.t===t}).reduce(function(a,e){return a+e.a+(e.s||0)+kmv(e)},0)}
+function sum(l,t){var r=l.filter(function(e){return e.t===t}).reduce(function(a,e){return a+e.a+(e.s||0)+kmv(e)},0);if(t==='spesa')r+=kmAuto(l).reduce(function(a,e){return a+e.a},0);return r}
+function kmRate(){try{var v=vehCfg();return Math.round((+v.l100||0)/100*(+v.fuel||0)*10000)/10000}catch(_){return 0}}
+function kmAuto(l){var rt=kmRate();if(!rt)return [];var ks=l.filter(function(e){return e.t==='lavoro'&&e.k>0});if(!ks.length)return [];var has={},seen={};entries.forEach(function(e){if(e.t==='spesa'&&(e.cat||'')==='Costo veicolo')has[e.d]=1});
+  return ks.filter(function(e){if(has[e.d])return false;return true}).map(function(e){return {id:'km'+e.id,t:'spesa',auto:1,d:e.d,cat:'Costo veicolo',n:String(e.k).replace('.',',')+' km',a:Math.round(e.k*rt*100)/100,src:e}})}
 function pct(o,i){return i>0?(o/i*100).toFixed(1).replace('.',',')+'%':'—'}
 function mname(m,o){var p=m.split('-');return new Date(+p[0],+p[1]-1,1).toLocaleDateString('it-IT',o)}
 function cl(id){return clients.filter(function(c){return c.id===id})[0]}
@@ -2245,7 +2248,7 @@ function local(){var en=[],cs=[],ct;try{var j=JSON.parse(localStorage.getItem('l
 var ysp=+today.slice(0,4);
 var msp=+today.slice(5,7),csp='*';
 function renderSpese(){
-  var all=entries.filter(function(e){return e.t==='spesa'}),yrs={};entries.forEach(function(e){yrs[e.d.slice(0,4)]=1});yrs[ysp]=1;yrs[today.slice(0,4)]=1;yrs[+today.slice(0,4)+1]=1;
+  var all=entries.filter(function(e){return e.t==='spesa'}).concat(kmAuto(entries)),yrs={};entries.forEach(function(e){yrs[e.d.slice(0,4)]=1});yrs[ysp]=1;yrs[today.slice(0,4)]=1;yrs[+today.slice(0,4)+1]=1;
   var ye=Object.keys(yrs).sort().reverse(),ys_=$('ysel'),ms_=$('msel');
   ys_.textContent='';ye.forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent=y;ys_.appendChild(o)});ys_.value=String(ysp);
   ms_.textContent='';var oa=document.createElement('option');oa.value='0';oa.textContent='Tutto l\u2019anno';ms_.appendChild(oa);for(var q=1;q<=12;q++){var o=document.createElement('option');o.value=q;o.textContent=mname(ysp+'-'+(q<10?'0':'')+q,{month:'long'});ms_.appendChild(o)}ms_.value=String(msp);
@@ -2302,7 +2305,7 @@ function renderSpese(){
       var pm_=ix===1?(+Y-1)+'-12':Y+'-'+(ix-1<10?'0':'')+(ix-1);cmp('vs '+mname(pm_,{month:'long'}),pm_);cmp('vs '+mname(pys+mk_.slice(4),{month:'long',year:'numeric'}),pys+mk_.slice(4));
       var bv=by_(L),ks=Object.keys(bv.by).sort(function(a,b){return bv.by[b]-bv.by[a]});
       if(ks.length){var sec=mk('div','dfs');sec.appendChild(mk('div','k','Spese per voce'));ks.forEach(function(n){var r=mk('div','dfb');var t=mk('div','dfbt');t.appendChild(mk('span','',n));t.appendChild(mk('b','out',eur.format(bv.by[n])+' \u00b7 '+Math.round(bv.by[n]/bv.t*100)+'%'));r.appendChild(t);var br=mk('div','dfbb');var f=mk('i');f.style.cssText='width:'+Math.max(2,bv.by[n]/bv.t*100)+'%;background:var(--out)';br.appendChild(f);r.appendChild(br);sec.appendChild(r)});FC.appendChild(sec)}
-      var se=mk('div','dfs');se.appendChild(mk('div','k','Elenco spese ('+L.length+')'));if(!L.length)se.appendChild(mk('div','hint','Nessuna spesa in questo mese.'));L.forEach(function(x){var er=entryRow(x,true),dd=er.querySelector('.d');if(dd)dd.textContent=x.d.slice(8)+'/'+x.d.slice(5,7)+' \u00b7 '+dd.textContent.replace(/^Spesa \u00b7 /,'');se.appendChild(er)});FC.appendChild(se)})();
+      var se=mk('div','dfs');se.appendChild(mk('div','k','Elenco spese ('+L.length+')'));if(L.some(function(x){return x.auto}))se.appendChild(mk('div','hint','Le righe \u201cauto\u201d sono il costo dei km dei lavori: km \u00d7 '+String(kmRate()).replace('.',',')+' \u20ac/km (consumo e prezzo gasolio dell\u2019auto in Anagrafica).'));if(!L.length)se.appendChild(mk('div','hint','Nessuna spesa in questo mese.'));L.forEach(function(x){if(x.auto){var ar=mk('div','it');var c0=cl(x.src.c);ar.appendChild(mk('span','d',x.d.slice(8)+'/'+x.d.slice(5,7)+' \u00b7 Costo veicolo \u00b7 '+x.n+(c0?' ('+c0.name+')':'')));ar.appendChild(mk('b','out','\u2212'+eur.format(x.a)));var ab=mk('span','u2chip','auto');ab.title='Calcolato dai km del lavoro: '+String(kmRate()).replace('.',',')+' \u20ac/km (consumo \u00d7 prezzo gasolio, in Anagrafica)';ar.appendChild(ab);se.appendChild(ar);return}var er=entryRow(x,true),dd=er.querySelector('.d');if(dd)dd.textContent=x.d.slice(8)+'/'+x.d.slice(5,7)+' \u00b7 '+dd.textContent.replace(/^Spesa \u00b7 /,'');se.appendChild(er)});FC.appendChild(se)})();
     if(window.__spScr){window.__spScr=0;setTimeout(function(){FC.scrollIntoView({behavior:'smooth',block:'start'})},30)}
     // GRAFICO
     var cc=full(mk('div','card'));var ch=mk('div','dch');ch.appendChild(mk('div','k','Andamento mensile'));var lg=mk('div','leg');[['var(--out)','Spese '+Y]].concat(ptot||R.some(function(r){return r.p})?[['var(--mut)','Spese '+pys]]:[]).forEach(function(x){var a=mk('span');var d=mk('i','dot');d.style.background=x[0];a.appendChild(d);a.appendChild(document.createTextNode(x[1]));lg.appendChild(a)});ch.appendChild(lg);cc.appendChild(ch);
@@ -2489,7 +2492,7 @@ function renderDash(){
   var okM=rows.filter(function(r){return r.i||r.o||r.w}).map(function(r){return r.m});if(!okM.length)okM=rows.map(function(r){return r.m});
   if(!dfm||okM.indexOf(dfm)<0)dfm=okM.indexOf(cur)>=0?cur:okM[okM.length-1];
   var goF=function(m,scr){dfm=m;drawF();if(scr)FC.scrollIntoView({behavior:'smooth',block:'start'})};
-  function drawF(){FC.textContent='';var m=dfm,ix=okM.indexOf(m),ml=inM(m),W_=ml.filter(function(e){return e.t==='lavoro'}),S_=ml.filter(function(e){return e.t==='spesa'});
+  function drawF(){FC.textContent='';var m=dfm,ix=okM.indexOf(m),ml=inM(m),W_=ml.filter(function(e){return e.t==='lavoro'}),S_=ml.filter(function(e){return e.t==='spesa'}).concat(kmAuto(ml));
     var i=sum(ml,'lavoro'),o=sum(ml,'spesa'),u=i-o,wd=days(m).w,ow=W_.filter(function(e){return !e.p}).reduce(function(a,e){return a+owed(e)},0);
     var hd=mk('div','dfh');var pv=mk('button','','\u2039'),nx=mk('button','','\u203a');pv.disabled=ix<=0;nx.disabled=ix>=okM.length-1;pv.onclick=function(){goF(okM[ix-1])};nx.onclick=function(){goF(okM[ix+1])};
     var tt=mk('div','dft');tt.appendChild(mk('div','k','Focus mese'));var ms=mk('select');okM.slice().reverse().forEach(function(k){var op=mk('option','',mname(k,{month:'long',year:'numeric'}));op.value=k;ms.appendChild(op)});ms.value=m;ms.onchange=function(){goF(ms.value)};tt.appendChild(ms);
