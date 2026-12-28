@@ -2451,10 +2451,6 @@ function renderDash(){
     bars('Incasso per cliente',Object.keys(bc).map(function(k){var x=bc[k],n=Object.keys(x.d).length;x.sub=n+(n===1?' giorno':' giorni');return x}).sort(function(a,b){return b.v-a.v}),i,'in');
     var bs={};S_.forEach(function(e){var k=e.cat||'Senza voce';(bs[k]=bs[k]||{n:k,v:0}).v+=e.a});
     bars('Spese per voce',Object.keys(bs).map(function(k){return bs[k]}).sort(function(a,b){return b.v-a.v}),o,'out');
-    if(W_.length){var sec=mk('div','dfs');sec.appendChild(mk('div','k','Lavori del mese'));var J={},jo=[];W_.slice().sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(e){var k=e.c+'|'+(e.n||'').trim().toLowerCase();if(!J[k]){J[k]={c:cl(e.c),n:(e.n||'').trim(),ds:[],v:0,p:0,loc:''};jo.push(J[k])}J[k].ds.push(e.d);J[k].v+=e.a+(e.s||0)+kmv(e);if(!e.p)J[k].p+=owed(e);if(e.loc&&!J[k].loc)J[k].loc=e.loc});
-      jo.forEach(function(j){var r=mk('div','dfj');var l=mk('div','');var t=mk('div','dfjt');var dt=mk('i','dot');dt.style.background=j.c?j.c.color:'#888';t.appendChild(dt);t.appendChild(document.createTextNode((j.c?j.c.name:'Lavoro')+(j.n?' \u00b7 '+j.n:'')));l.appendChild(t);
-        var dd=j.ds.map(function(d){return +d.slice(8)});l.appendChild(mk('div','hint',(dd.length===1?'Giorno '+dd[0]:dd.length+' giorni: '+dd.join(', '))+(j.loc?' \u00b7 \ud83d\udccd '+j.loc:'')));r.appendChild(l);
-        var rt=mk('div','dfjr');rt.appendChild(mk('b','in',eur.format(j.v)));rt.appendChild(mk('span','u2chip'+(j.p>0?' late':''),j.p>0?'da incassare':'pagato'));r.appendChild(rt);sec.appendChild(r)});FC.appendChild(sec)}
     if(!W_.length&&!S_.length)FC.appendChild(mk('div','hint','Nessun movimento in questo mese.'));
     D.querySelectorAll('.dtab tr[data-m]').forEach(function(tr){tr.classList.toggle('foc',tr.getAttribute('data-m')===m)})}
   drawF();
