@@ -1236,7 +1236,15 @@ function entryRow(x,showDate){
       bi.onchange=function(){if(!bi.value){bi.value=bk.a;return}moveBlock(bk,bi.value);month=bi.value.slice(0,7);sel=bi.value;$('ps').value=sel;$('pe').value=sel;save();render();status('Blocco spostato')};
       w.appendChild(bl);w.appendChild(bi);
     }
-    w.appendChild(dl);w.appendChild(di);w.appendChild(nd);w.appendChild(sd);w.appendChild(ki);w.appendChild(timeBox(x));return w}
+    w.appendChild(dl);w.appendChild(di);w.appendChild(nd);w.appendChild(sd);w.appendChild(ki);
+    var llb=mk('div','k','Luogo del lavoro');llb.style.margin='10px 2px 4px';w.insertBefore(llb,ki);
+    if(window.__mkKmUI){var lw=window.__mkKmUI('e'+x.id+'_',ki,ki),li=lw.querySelector('input[type=text]');li.value=x.loc||'';li.placeholder='Luogo del lavoro (es. Teatro Grande, Brescia)';
+      var lsv=function(){var v=li.value.trim();if(v===(x.loc||''))return;var g=jobOf(x),ap=function(list,m){list.forEach(function(e){if(v)e.loc=v;else delete e.loc});save();status(m)};
+        if(g.length<2){ap([x],v?'Luogo aggiornato':'Luogo tolto');return}
+        askChoice('Luogo del lavoro',[(x.n||'').trim()+' \u00b7 '+g.length+' giorni consecutivi: '+(v?'nuovo luogo \u201c'+v+'\u201d':'togliere il luogo')+'?'],[['Solo questo giorno',function(){ap([x],'Luogo aggiornato')}],['Tutto il lavoro ('+g.length+' giorni)',function(){ap(g,'Luogo aggiornato su '+g.length+' giorni')}]])};
+      li.addEventListener('change',lsv);li.addEventListener('input',function(){if(li.__skip)setTimeout(lsv,0)},true)}
+    else{var lf=mk('input');lf.type='text';lf.maxLength=120;lf.placeholder='Luogo del lavoro';lf.value=x.loc||'';lf.onchange=function(){var v=lf.value.trim();if(v)x.loc=v;else delete x.loc;save();status('Luogo aggiornato')};w.insertBefore(lf,ki)}
+    w.appendChild(timeBox(x));return w}
   return r;
 }
 function timeBox(x){
