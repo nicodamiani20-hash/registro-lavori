@@ -415,7 +415,7 @@ body.calv #refbtn{right:0}body.calv #vbtn{right:38px}
 .yoy{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap}.yoy.in{color:var(--in);background:color-mix(in srgb,var(--in) 15%,transparent)}.yoy.out{color:var(--out);background:color-mix(in srgb,var(--out) 15%,transparent)}
 .yoyi{white-space:nowrap}
 
-.dfoc{scroll-margin-top:80px}.dfh{display:flex;align-items:center;gap:10px}.dfh button{margin:0;width:44px;height:44px;flex:0 0 44px;font-size:22px;padding:0}.dfh button:disabled{opacity:.3}
+#spfoc,.dfoc{scroll-margin-top:80px}.dfh{display:flex;align-items:center;gap:10px}.dfh button{margin:0;width:44px;height:44px;flex:0 0 44px;font-size:22px;padding:0}.dfh button:disabled{opacity:.3}
 .dft{flex:1;text-align:center}.dft select{margin:4px 0 0;width:100%;text-transform:capitalize;font-weight:700;font-size:16px;text-align:center}
 .dfg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.dfi{background:color-mix(in srgb,var(--bd) 35%,transparent);border-radius:12px;padding:10px 12px}.dfi .v{font-size:17px;font-weight:700;margin-top:2px}
 @media(min-width:800px){.dfg{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -530,7 +530,7 @@ body:not(.v-pc) #sp>.dkpi{margin-bottom:12px}
 </section>
 
 <section id="s4" style="display:none">
-  <div class="card"><div class="row"><select id="ysel" aria-label="Anno" style="margin:0;flex:0 0 110px"></select><select id="msel" aria-label="Mese" style="margin:0;text-transform:capitalize"></select></div><select id="csel" aria-label="Voce" style="margin:8px 0 0;width:100%"></select></div>
+  <div class="card"><div class="row"><select id="ysel" aria-label="Anno" style="margin:0;flex:0 0 110px"></select><select id="csel" aria-label="Voce" style="margin:0;flex:1;min-width:0"></select><select id="msel" aria-label="Mese" style="display:none"></select></div></div>
   <div id="sp"></div>
 </section>
 
@@ -2252,6 +2252,7 @@ function renderSpese(){
   var cs_=$('csel'),cset={};all.forEach(function(e){if(e.d.slice(0,4)===String(ysp))cset[e.cat||'Senza voce']=1});if(csp!=='*')cset[csp]=1;
   cs_.textContent='';var oc=document.createElement('option');oc.value='*';oc.textContent='Tutte le voci';cs_.appendChild(oc);Object.keys(cset).sort().forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;cs_.appendChild(o)});cs_.value=csp;
   var C=$('sp');C.textContent='';
+  if(!msp){var cyS=String(ysp)===today.slice(0,4),lm=all.filter(function(e){return e.d.slice(0,4)===String(ysp)}).map(function(e){return +e.d.slice(5,7)}).sort(function(a,b){return a-b});msp=cyS?+today.slice(5,7):(lm.length?lm[lm.length-1]:12)}
   var ys=all.filter(function(e){return e.d.slice(0,4)===String(ysp)}),key=ysp+'-'+(msp<10?'0':'')+msp,ml=ys.filter(function(e){return (msp===0||e.d.slice(0,7)===key)&&(csp==='*'||(e.cat||'Senza voce')===csp)}).sort(function(a,b){return a.d.localeCompare(b.d)});
   function by_(L){var by={},t=0;L.forEach(function(e){var c=e.cat||'Senza voce';by[c]=(by[c]||0)+e.a;t+=e.a});return {by:by,t:t}}
   function block(card,by,tot,pby){
@@ -2290,6 +2291,19 @@ function renderSpese(){
     // KPI
     var wm=act.filter(function(r){return r.o}),mx_=wm.reduce(function(a,r){return !a||r.o>a.o?r:a},null),mn_=act.reduce(function(a,r){return !a||r.o<a.o?r:a},null),big=yc.reduce(function(a,e){return !a||e.a>a.a?e:a},null),bill=yc.filter(function(e){return e.bill}).reduce(function(a,e){return a+e.a},0);
     var kg=full(mk('div','dkpi'));[['Mese pi\u00f9 caro',mx_?mname(mx_.m,{month:'short'}).replace('.','')+' \u00b7 '+eur.format(mx_.o):'\u2014','out'],['Mese pi\u00f9 leggero',mn_?mname(mn_.m,{month:'short'}).replace('.','')+' \u00b7 '+eur.format(mn_.o):'\u2014','in'],['Spesa pi\u00f9 alta',big?eur.format(big.a)+' \u00b7 '+(big.cat||big.n||''):'\u2014',''],['Addebitate ai clienti',eur.format(bill),bill?'in':'']].forEach(function(x){var c=mk('div','card');c.appendChild(mk('div','k',x[0]));c.appendChild(mk('div','v '+x[2],x[1]));kg.appendChild(c)});
+    // FOCUS MESE
+    var FC=full(mk('div','card dfoc'));FC.id='spfoc';
+    (function(){var ix=msp,mk_=Y+'-'+(ix<10?'0':'')+ix,L=ml,o=L.reduce(function(a,e){return a+e.a},0),iM=sum(inM(mk_),'lavoro'),bl=L.filter(function(e){return e.bill}).reduce(function(a,e){return a+e.a},0);
+      var hd=mk('div','dfh');var pv=mk('button','','\u2039'),nx=mk('button','','\u203a');pv.disabled=ix<=1;nx.disabled=ix>=12;pv.onclick=function(){msp=ix-1;renderSpese()};nx.onclick=function(){msp=ix+1;renderSpese()};
+      var tt=mk('div','dft');tt.appendChild(mk('div','k','Focus mese'+(csp!=='*'?' \u00b7 '+csp:'')));var ms=mk('select');for(var q=12;q>=1;q--){var op=mk('option','',mname(Y+'-'+(q<10?'0':'')+q,{month:'long',year:'numeric'}));op.value=q;ms.appendChild(op)}ms.value=String(ix);ms.onchange=function(){msp=+ms.value;renderSpese()};tt.appendChild(ms);
+      hd.appendChild(pv);hd.appendChild(tt);hd.appendChild(nx);FC.appendChild(hd);
+      var g=mk('div','dfg');[['Spese',eur.format(o),'out'],['Numero di spese',String(L.length),''],['% sull\u2019incasso',iM?pct(o,iM):'\u2014',''],['Incasso del mese',eur.format(iM),'in'],['Spesa media',L.length?eur.format(o/L.length):'\u2014',''],['Addebitate ai clienti',eur.format(bl),bl?'in':'']].forEach(function(x){var b=mk('div','dfi');b.appendChild(mk('div','k',x[0]));b.appendChild(mk('div','v '+x[2],x[1]));g.appendChild(b)});FC.appendChild(g);
+      var cmp=function(lbl,k){var P=all.filter(function(e){return e.d.slice(0,7)===k&&fc(e)}),po=P.reduce(function(a,e){return a+e.a},0);if(!po)return;var yl=mk('div','yoyl');yl.appendChild(mk('span','k',lbl+': '+eur.format(po)+' '));yl.appendChild(dl(o,po));FC.appendChild(yl)};
+      var pm_=ix===1?(+Y-1)+'-12':Y+'-'+(ix-1<10?'0':'')+(ix-1);cmp('vs '+mname(pm_,{month:'long'}),pm_);cmp('vs '+mname(pys+mk_.slice(4),{month:'long',year:'numeric'}),pys+mk_.slice(4));
+      var bv=by_(L),ks=Object.keys(bv.by).sort(function(a,b){return bv.by[b]-bv.by[a]});
+      if(ks.length){var sec=mk('div','dfs');sec.appendChild(mk('div','k','Spese per voce'));ks.forEach(function(n){var r=mk('div','dfb');var t=mk('div','dfbt');t.appendChild(mk('span','',n));t.appendChild(mk('b','out',eur.format(bv.by[n])+' \u00b7 '+Math.round(bv.by[n]/bv.t*100)+'%'));r.appendChild(t);var br=mk('div','dfbb');var f=mk('i');f.style.cssText='width:'+Math.max(2,bv.by[n]/bv.t*100)+'%;background:var(--out)';br.appendChild(f);r.appendChild(br);sec.appendChild(r)});FC.appendChild(sec)}
+      var se=mk('div','dfs');se.appendChild(mk('div','k','Elenco spese ('+L.length+')'));if(!L.length)se.appendChild(mk('div','hint','Nessuna spesa in questo mese.'));L.forEach(function(x){var er=entryRow(x,true),dd=er.querySelector('.d');if(dd)dd.textContent=x.d.slice(8)+'/'+x.d.slice(5,7)+' \u00b7 '+dd.textContent.replace(/^Spesa \u00b7 /,'');se.appendChild(er)});FC.appendChild(se)})();
+    if(window.__spScr){window.__spScr=0;setTimeout(function(){FC.scrollIntoView({behavior:'smooth',block:'start'})},30)}
     // GRAFICO
     var cc=full(mk('div','card'));var ch=mk('div','dch');ch.appendChild(mk('div','k','Andamento mensile'));var lg=mk('div','leg');[['var(--out)','Spese '+Y]].concat(ptot||R.some(function(r){return r.p})?[['var(--mut)','Spese '+pys]]:[]).forEach(function(x){var a=mk('span');var d=mk('i','dot');d.style.background=x[0];a.appendChild(d);a.appendChild(document.createTextNode(x[1]));lg.appendChild(a)});ch.appendChild(lg);cc.appendChild(ch);
     var NS='http://www.w3.org/2000/svg',W=Math.max(320,Math.min(1200,(C.clientWidth||window.innerWidth||800)-40)),H=W>700?260:190,pl_=8,pb=26,pt=10,cw=(W-pl_*2)/12,bw=Math.max(6,Math.min(26,cw*0.45)),ih=H-pb-pt,mx=1;R.forEach(function(r){mx=Math.max(mx,r.o,r.p)});
@@ -2302,22 +2316,18 @@ function renderSpese(){
       var t=document.createElementNS(NS,'title');t.textContent=mname(r.m,{month:'long',year:'numeric'})+'\nSpese '+eur.format(r.o)+(r.top?' (soprattutto '+r.top+')':'')+'\n'+pys+': '+eur.format(r.p);b1.appendChild(t);
       pp.push(cx+','+y(r.p));
       var tx=el('text',{x:cx,y:H-8,'text-anchor':'middle','font-size':12,fill:isS||isC?'var(--tx)':'var(--mut)'});tx.textContent=mname(r.m,{month:'short'}).replace('.','').slice(0,3);
-      var hit=el('rect',{x:pl_+cw*k,y:0,width:cw,height:H,fill:'transparent',style:'cursor:pointer'});hit.onclick=function(){msp=msp===r.q?0:r.q;renderSpese()}});
+      var hit=el('rect',{x:pl_+cw*k,y:0,width:cw,height:H,fill:'transparent',style:'cursor:pointer'});hit.onclick=function(){msp=r.q;window.__spScr=1;renderSpese()}});
     if(R.some(function(r){return r.p}))el('polyline',{points:pp.join(' '),fill:'none',stroke:'var(--mut)','stroke-width':1.5,'stroke-dasharray':'5 4',opacity:.8});
-    cc.appendChild(sv);cc.appendChild(mk('div','hint','Tocca un mese per vederne le spese; toccalo di nuovo per tornare a tutto l\u2019anno.'));
+    cc.appendChild(sv);cc.appendChild(mk('div','hint','Tocca un mese per vederlo nel Focus mese.'));
     // TABELLA
     var c3=full(mk('div','card'));c3.appendChild(mk('div','k','Mese per mese'));var sc=mk('div','scroll'),T=mk('table','dtab'),h2=mk('tr');['Mese','N.','Spese','% incasso','Voce principale',pys,'vs '+pys].forEach(function(t){h2.appendChild(mk('th','',t))});T.appendChild(h2);
-    R.slice().reverse().forEach(function(r){if(r.q>lastQ&&!r.o)return;var tr=mk('tr',msp===r.q?'foc':r.m===today.slice(0,7)?'cur':'');tr.style.cursor='pointer';tr.onclick=function(){msp=msp===r.q?0:r.q;renderSpese()};
+    R.slice().reverse().forEach(function(r){if(r.q>lastQ&&!r.o)return;var tr=mk('tr',msp===r.q?'foc':r.m===today.slice(0,7)?'cur':'');tr.style.cursor='pointer';tr.onclick=function(){msp=r.q;window.__spScr=1;renderSpese()};
       var m0=mk('td','',mname(r.m,{month:'long'}));m0.style.textTransform='capitalize';tr.appendChild(m0);tr.appendChild(mk('td','',String(r.n)));tr.appendChild(mk('td','out',r.o?eur.format(r.o):'\u2014'));tr.appendChild(mk('td','',r.i?pct(r.o,r.i):'\u2014'));tr.appendChild(mk('td','',r.top||'\u2014'));tr.appendChild(mk('td','',r.p?eur.format(r.p):'\u2014'));var td=mk('td','');var d=dl(r.o,r.p);if(d)td.appendChild(d);else td.textContent='\u2014';tr.appendChild(td);T.appendChild(tr)});
     var tt=mk('tr','tot');['Totale',String(yc.length),eur.format(tot),inc?pct(tot,inc):'\u2014','',ptot?eur.format(ptot):'\u2014'].forEach(function(x,k){tt.appendChild(mk('td',k===2?'out':'',x))});var td2=mk('td','');var d2=dl(tot,ptot);if(d2)td2.appendChild(d2);tt.appendChild(td2);T.appendChild(tt);
     sc.appendChild(T);c3.appendChild(sc);
   })();
   sect('Totale '+ysp,ys,prevY,pys+(curY?' stesso periodo':''));
-  if(msp!==0||csp!=='*'){var prevM=prevAll.filter(function(e){return (msp===0||e.d.slice(5,7)===key.slice(5,7))&&(csp==='*'||(e.cat||'Senza voce')===csp)&&(msp!==0||e.d.slice(5,10)<=lim)});sect('Totale '+pl+cf,ml,prevM,(msp===0?pys:mname(pys+'-'+key.slice(5,7),{month:'long'})+' '+pys))}
   vehCard(C,ysp,msp,key,pl);
-  var lc=mk('div','card');lc.appendChild(mk('div','k','Spese di '+pl+cf+' ('+ml.length+')'));
-  if(!ml.length)lc.appendChild(mk('div','empty','Nessuna spesa in questo periodo.'));
-  ml.forEach(function(x){lc.appendChild(entryRow(x,true))});C.appendChild(lc);
 }
 
 /*VEICOLO*/function vehDef(){return {m:'MINI Clubman Cooper D 2016 \u00b7 150 CV',t:'',aci:0.5371,l100:5.5,fuel:2.13,man:0.05,fix:1950,kmy:15000,auto:true,fuelAt:''}}
