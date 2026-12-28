@@ -2240,9 +2240,47 @@ function renderSpese(){
   var pl=msp===0?'anno '+ysp:mname(key,{month:'long'})+' '+ysp,cf=csp==='*'?'':' \u00b7 '+csp;
   sect('Totale '+ysp,ys);
   if(msp!==0||csp!=='*')sect('Totale '+pl+cf,ml);
+  vehCard(C,ysp,msp,key,pl);
   var lc=mk('div','card');lc.appendChild(mk('div','k','Spese di '+pl+cf+' ('+ml.length+')'));
   if(!ml.length)lc.appendChild(mk('div','empty','Nessuna spesa in questo periodo.'));
   ml.forEach(function(x){lc.appendChild(entryRow(x,true))});C.appendChild(lc);
+}
+
+/*VEICOLO*/function vehDef(){return {m:'MINI Clubman Cooper D 2016 \u00b7 150 CV',t:'',aci:0.5371,l100:5.5,fuel:2.13,man:0.05,fix:1950,kmy:15000}}
+function vehCfg(){var v=(company&&company.veh)||{},o={},D=vehDef();Object.keys(D).forEach(function(k){o[k]=v[k]!=null&&v[k]!==''?v[k]:D[k]});return o}
+function vehReal(v){return v.l100/100*v.fuel+(+v.man)+(v.kmy>0?v.fix/v.kmy:0)}
+var VEHOPEN;
+function vehCard(C,y,m,key,pl){
+  var v=vehCfg(),f2=function(x){return x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:3})};
+  var inP=function(d){return d.slice(0,4)===String(y)&&(m===0||d.slice(0,7)===key)};
+  var L=entries.filter(function(e){return e.t==='lavoro'&&inP(e.d)});
+  var km=L.reduce(function(a,e){return a+(+e.k||0)},0),rim=L.reduce(function(a,e){return a+kmv(e)},0),gk=L.filter(function(e){return e.k}).length;
+  var vre=/veicol|carbur|gasol|benzin|telepass|pedagg|autostrad|auto\b|gomm|meccanic|tagliand|bollo auto|parchegg/i;
+  var vs=entries.filter(function(e){return e.t==='spesa'&&inP(e.d)&&vre.test((e.cat||'')+' '+(e.n||''))}).reduce(function(a,e){return a+e.a},0);
+  var real=vehReal(v),cR=km*real,cA=km*v.aci,diff=rim-cR;
+  var c=mk('div','card');var h=mk('div','it');h.style.borderBottom='none';var b=mk('b','','Veicolo \u00b7 '+pl);b.style.textTransform='capitalize';h.appendChild(b);h.appendChild(mk('b','',(Math.round(km*10)/10).toLocaleString('it-IT')+' km'));c.appendChild(h);
+  c.appendChild(mk('div','hint',v.m+(v.t?' \u00b7 '+v.t:'')+' \u00b7 '+gk+(gk===1?' giornata con km':' giornate con km')));
+  var g=mk('div','grid');
+  stat(g,'Rimborsi km incassati',eur.format(rim),'in');
+  stat(g,'Costo reale stimato',eur.format(cR)+' \u00b7 '+f2(real)+' \u20ac/km','out');
+  stat(g,'Rimborso \u2212 costo',(diff>=0?'+':'')+eur.format(diff),diff>=0?'in':'out');
+  stat(g,'Costo tabella ACI',eur.format(cA)+' \u00b7 '+f2(+v.aci)+' \u20ac/km');
+  if(vs>0)stat(g,'Spese veicolo registrate',eur.format(vs)+(km?' \u00b7 '+f2(vs/km)+' \u20ac/km':''),'out');
+  if(km>0)stat(g,'Rimborso medio',f2(rim/km)+' \u20ac/km');
+  c.appendChild(g);
+  var tb=mk('button','',VEHOPEN?'Chiudi impostazioni veicolo':'Impostazioni veicolo e calcolo \u20ac/km');tb.style.cssText='width:100%;margin-top:10px';tb.onclick=function(){VEHOPEN=!VEHOPEN;renderSpese()};c.appendChild(tb);
+  if(VEHOPEN){
+    var F=[['m','Veicolo','text'],['t','Targa (facoltativa)','text'],['aci','Costo ACI \u20ac/km (tabella 2026)','number'],['l100','Consumo reale (l/100 km)','number'],['fuel','Prezzo gasolio (\u20ac/l)','number'],['man','Manutenzione + gomme (\u20ac/km)','number'],['fix','Costi fissi annui \u20ac (bollo, assicurazione, revisione, svalutazione)','number'],['kmy','Km totali all\u2019anno (anche privati)','number']];
+    var box=mk('div');box.style.marginTop='10px';var ins={};
+    F.forEach(function(x){var l=mk('div','k',x[1]);l.style.marginTop='8px';box.appendChild(l);var i=mk('input');i.type=x[2];if(x[2]==='number')i.step='any';i.value=v[x[0]];i.style.cssText='width:100%;box-sizing:border-box;margin:2px 0';ins[x[0]]=i;box.appendChild(i)});
+    var pv=mk('div','hint');pv.style.marginTop='8px';box.appendChild(pv);
+    var rd=function(){var o={};F.forEach(function(x){var s0=ins[x[0]].value;o[x[0]]=x[2]==='number'?parseFloat(String(s0).replace(',','.'))||0:s0.trim()});return o};
+    var up=function(){var o=rd(),fu=o.l100/100*o.fuel,fx=o.kmy>0?o.fix/o.kmy:0;pv.textContent='Carburante '+f2(fu)+' + manutenzione '+f2(+o.man)+' + fissi '+f2(fx)+' = '+f2(fu+(+o.man)+fx)+' \u20ac/km (solo uso: '+f2(fu+(+o.man))+' \u20ac/km)'};
+    Object.keys(ins).forEach(function(k){ins[k].oninput=up});up();
+    var sv=mk('button','pri','Salva');sv.style.cssText='width:100%;margin-top:8px';sv.onclick=function(){if(!company||typeof company!=='object')company={};company.veh=rd();save();VEHOPEN=false;renderSpese();status('Dati veicolo salvati')};box.appendChild(sv);
+    var rs=mk('button','','Valori predefiniti');rs.style.cssText='width:100%;margin-top:6px';rs.onclick=function(){var D=vehDef();Object.keys(ins).forEach(function(k){ins[k].value=D[k]});up()};box.appendChild(rs);
+    c.appendChild(box)}
+  C.appendChild(c);
 }
 var F24C=[['2026-02-06',314.90,'F24 · INAIL autoliquidazione (scad. 16/02)'],['2026-02-06',725.52,'F24 · INPS contributi fissi 2025 (scad. 16/02)'],['2026-02-23',16,'F24 · Bollo fatture elettroniche IV trim. 2025 (scad. 28/02)'],['2026-05-05',735.37,'F24 · INPS contributi fissi (scad. 18/05)'],['2026-05-22',4,'F24 · Bollo fatture elettroniche I trim. 2026 (scad. 31/05)'],['2026-06-15',53,'F24 · Diritto camerale 2026 (scad. 30/06)'],['2026-06-24',6913.95,'F24 · Imposta sostitutiva saldo 2025 + 1° acconto 2026 e INPS sul reddito (scad. 20/07)'],['2026-07-29',735.37,'F24 · INPS contributi fissi (scad. 20/08)'],['2026-09-21',14,'F24 · Bollo fatture elettroniche II trim. 2026 (scad. 30/09)'],['2026-11-06',735.37,'F24 · INPS contributi fissi (scad. 16/11)'],['2026-11-13',4216.95,'F24 · 2° acconto imposta sostitutiva e INPS acconto (scad. 30/11)'],['2026-11-13',12,'F24 · Bollo fatture elettroniche III trim. 2026 (scad. 30/11)']];
 var PFC=[['2026-03-05',765.09,'Parcella commercialista (proforma n. 661 del 31/12/25) · contabilità 2025, registri e supporti 2025, liquidazione acconto tasse, bollo virtuale e F24'],['2026-05-22',342.58,'Parcella commercialista (proforma n. 89 del 31/03/26) · elaborazioni forfettario 2025, DURC, firma digitale, bollo virtuale e F24, mod. 10SM 2026'],['2026-09-01',234.73,'Parcella commercialista (proforma n. 248 del 30/06/26) · richiesta patente a crediti, DURC, diritto camerale, bollo virtuale e F24'],['2026-11-20',236,'Parcella commercialista (proforma n. 546 del 30/09/26) · bollo virtuale II trim., F24 on-line, mod. Redditi e invio telematico']];
