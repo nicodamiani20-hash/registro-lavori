@@ -416,7 +416,7 @@ body.calv #refbtn{right:0}body.calv #vbtn{right:38px}
 <div id="splash" aria-hidden="true"><div id="splbox"><img id="splimg" alt="" width="132" height="132"><div id="spltit">REGISTRO LAVORI</div></div></div>
 <main>
 <div class="brand"><h1>Registro Lavori</h1><button id="mbtn" aria-label="Menu" title="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="vbtn" aria-label="Vista" title="Vista: telefono o PC">▯</button><button id="refbtn" aria-label="Aggiorna la pagina" title="Aggiorna">⟳</button><div id="vmenu"></div></div>
-<div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b17">Macchina</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button></div>
+<div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button></div>
 
 <div class="card" id="sumcard">
   <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><b id="mlabel"></b><button id="next" aria-label="Mese successivo">›</button></div>
@@ -538,7 +538,6 @@ body.calv #refbtn{right:0}body.calv #vbtn{right:38px}
   <div class="card"><div class="k" style="margin-bottom:8px">Categorie spese</div><div class="row"><input type="text" id="catn" placeholder="Nuova voce (es. Pedaggi)" maxlength="40"><button id="catadd">Aggiungi</button></div><div id="catl"></div></div>
 </section>
 
-<section id="s17" style="display:none"><div id="veh"></div></section>
 <section id="s16" style="display:none">
   <div id="docR"></div>
   <input type="file" id="docin" accept="image/*,application/pdf" style="display:none">
@@ -547,6 +546,8 @@ body.calv #refbtn{right:0}body.calv #vbtn{right:38px}
 
 <section id="s15" style="display:none">
   <div id="coR"></div>
+  <div class="k" style="margin:22px 0 10px">Auto</div>
+  <div id="veh"></div>
   <input type="file" id="cologo" accept="image/*,application/pdf" style="display:none">
 </section>
 
@@ -1276,12 +1277,12 @@ function render(){
   $('spct').textContent=pct(o,i);$('sw').textContent=dd.w;$('sh').textContent=dd.h;
   var tk=0,tkr=0,tho=0;list.forEach(function(e){if(e.t==='lavoro'){tk+=e.k||0;tkr+=kmv(e);tho+=hrs(e)}});$('sore').textContent=tho?fh(tho):'\u2014';$('skm').textContent=(Math.round(tk*10)/10)+' km';$('skr').textContent=eur.format(tkr);
   $('pbar').style.width=(i>0?Math.min(100,o/i*100):(o>0?100:0))+'%';
-  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
-  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16,17].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
+  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('s'+n).style.display=(n===tab||(n===0&&ov))?'':'none';if($('b'+n))$('b'+n).className=n===tab?'on':''});
+  document.body.classList.toggle('calv',tab===1);$('sumcard').style.display=[2,4,5,6,7,8,9,10,11,12,13,14,15,16].indexOf(tab)>=0?'none':'';$('s0').classList.toggle('ov',ov);$('ovbar').style.display=ov?'':'none';$('fab').style.display=(tab===1&&!ov)?'':'none';$('cfab').style.display=(tab===2&&$('ncard').style.display==='none')?'':'none';
   fillSel($('cSel'));fillSel($('pSel'));hint();fillCat();fillW(false);
   if($('pa').value==='')setAmt('pSel','pa');
   if(type==='lavoro'&&$('amt').value==='')setAmt('cSel','amt');
-  renderCal();renderClients();renderRecap();renderSpese();renderDash();renderUnpaid();renderTax();renderF24();renderImp();if(tab===13)renderAtts();if(tab===14)renderLuoghi();if(tab===16)renderDocs();if(tab===17)renderVeh();if(tab===9)renderBk();
+  renderCal();renderClients();renderRecap();renderSpese();renderDash();renderUnpaid();renderTax();renderF24();renderImp();if(tab===13)renderAtts();if(tab===14)renderLuoghi();if(tab===16)renderDocs();if(tab===15)renderVeh();if(tab===9)renderBk();
 }
 function blockOf(x){
   var a=x.d,b=x.d;
@@ -1935,7 +1936,7 @@ function setType(t){type=t;$('pcard').style.display=t==='lavoro'?'':'none';$('s0
 function shift(n){var p=month.split('-'),d=new Date(+p[0],+p[1]-1+n,1);month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);sel=null;render()}
 $('prev').onclick=function(){shift(-1)};$('next').onclick=function(){shift(1)};
 try{var rt0=+sessionStorage.getItem('rl_tab');if(rt0>1){sessionStorage.removeItem('rl_tab');setTimeout(function(){var bb=$('b'+rt0);if(bb)bb.click()},50)}else sessionStorage.removeItem('rl_tab')}catch(e){}
-[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);usel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8){gpRender();if(!mailLoaded)loadMail()}}});
+[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);usel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8){gpRender();if(!mailLoaded)loadMail()}}});
 $('tSpesa').onclick=function(){setType('spesa')};$('tLavoro').onclick=function(){setType('lavoro')};
 $('cSel').onchange=function(){setAmt('cSel','amt');hint()};
 $('pSel').onchange=function(){setAmt('pSel','pa')};
@@ -2271,7 +2272,7 @@ function vehCard(C,y,m,key,pl){
   if(vs>0)stat(g,'Spese veicolo registrate',eur.format(vs)+(km?' \u00b7 '+f2(vs/km)+' \u20ac/km':''),'out');
   if(km>0)stat(g,'Rimborso medio',f2(rim/km)+' \u20ac/km');
   c.appendChild(g);
-  var tb=mk('button','','Apri la sezione Macchina');tb.style.cssText='width:100%;margin-top:10px';tb.onclick=function(){$('b17').click()};c.appendChild(tb);
+  var tb=mk('button','','Modifica i dati dell\u2019auto (Anagrafica)');tb.style.cssText='width:100%;margin-top:10px';tb.onclick=function(){$('b15').click();setTimeout(function(){var e=$('veh');if(e)e.scrollIntoView({behavior:'smooth'})},300)};c.appendChild(tb);
   if(false){
     var F=[['m','Veicolo','text'],['t','Targa (facoltativa)','text'],['aci','Costo ACI \u20ac/km (tabella 2026)','number'],['l100','Consumo reale (l/100 km)','number'],['fuel','Prezzo gasolio (\u20ac/l)','number'],['man','Manutenzione + gomme (\u20ac/km)','number'],['fix','Costi fissi annui \u20ac (bollo, assicurazione, revisione, svalutazione)','number'],['kmy','Km totali all\u2019anno (anche privati)','number']];
     var box=mk('div');box.style.marginTop='10px';var ins={};
@@ -2291,7 +2292,7 @@ function vehFuelAuto(force,cb){
   var v=vehCfg();if(!window.__gpx||!window.__gpx()){if(cb)cb('nolink');return}
   if(!force&&(!v.auto||v.fuelAt===today)){if(cb)cb('skip');return}
   window.__pxCall({fuel:1}).then(function(j){
-    if(j.s===200&&j.d&&j.d.diesel){vehSet({fuel:j.d.diesel,fuelAt:today,fuelSrc:j.d.data||''});if(cb)cb('ok',j.d);if(tab===17||tab===4)render()}
+    if(j.s===200&&j.d&&j.d.diesel){vehSet({fuel:j.d.diesel,fuelAt:today,fuelSrc:j.d.data||''});if(cb)cb('ok',j.d);if(tab===15||tab===4)render()}
     else if(cb)cb(j.s===400?'old':'err')}).catch(function(){if(cb)cb('err')})}
 setTimeout(function(){vehFuelAuto(false)},7000);
 function renderVeh(){
