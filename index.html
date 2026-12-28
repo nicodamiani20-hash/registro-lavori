@@ -2678,8 +2678,8 @@ function gpCopy(t,what){(navigator.clipboard&&navigator.clipboard.writeText?navi
 var GPK=null,GPOPEN=false;
 function gpWa(C,g){
   var w=g.wa||{};var h=mk('div','k','Recap del mattino su WhatsApp');h.style.marginTop='16px';C.appendChild(h);
-  C.appendChild(mk('div','hint',w.p?'Configurato per '+w.p+'. Se cambi numero o chiave, ripeti i passi qui sotto.':'Il recap delle email arriva anche su WhatsApp, tramite il servizio gratuito CallMeBot.'));
-  if(w.p){var tw=mk('button','pri','Prova recap su WhatsApp');tw.style.cssText='margin-top:8px;width:100%';tw.onclick=async function(){
+  C.appendChild(mk('div','hint',(w.p?'Configurato per '+w.p+'. ':'')+'Il recap delle email arriva anche su WhatsApp tramite CallMeBot. Il pulsante di prova manda a te stesso un\u2019email \u201cRecap email ND\u201d: lo script la inoltra su WhatsApp entro 5 minuti.'));
+  {var tw=mk('button','pri','Prova recap su WhatsApp');tw.style.cssText='margin-top:8px;width:100%';tw.onclick=async function(){
     var to=g.e;if(!to){status('Indirizzo Gmail sconosciuto: premi Prova collegamento e riprova');return}
     tw.disabled=true;tw.textContent='Invio\u2026';
     try{var mc=await claude.use('mcp');await mc.callTool('Gmail','send_reply',{to:to,subject:'Recap email ND',body:'*Prova recap*\nSe leggi questo messaggio su WhatsApp, il collegamento funziona.\n('+new Date().toLocaleString('it-IT')+')'});
