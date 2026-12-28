@@ -2679,6 +2679,12 @@ var GPK=null,GPOPEN=false;
 function gpWa(C,g){
   var w=g.wa||{};var h=mk('div','k','Recap del mattino su WhatsApp');h.style.marginTop='16px';C.appendChild(h);
   C.appendChild(mk('div','hint',w.p?'Configurato per '+w.p+'. Se cambi numero o chiave, ripeti i passi qui sotto.':'Il recap delle email arriva anche su WhatsApp, tramite il servizio gratuito CallMeBot.'));
+  if(w.p){var tw=mk('button','pri','Prova recap su WhatsApp');tw.style.cssText='margin-top:8px;width:100%';tw.onclick=async function(){
+    var to=g.e;if(!to){status('Indirizzo Gmail sconosciuto: premi Prova collegamento e riprova');return}
+    tw.disabled=true;tw.textContent='Invio\u2026';
+    try{var mc=await claude.use('mcp');await mc.callTool('Gmail','send_reply',{to:to,subject:'Recap email ND',body:'*Prova recap*\nSe leggi questo messaggio su WhatsApp, il collegamento funziona.\n('+new Date().toLocaleString('it-IT')+')'});
+      status('Email di prova inviata: su WhatsApp entro 5 minuti');tw.textContent='Inviata \u2713 \u00b7 arriva entro 5 minuti'}
+    catch(e){status('Prova non riuscita ('+((e&&e.code)||'errore')+')');tw.textContent='Prova recap su WhatsApp';tw.disabled=false}};C.appendChild(tw)}
   var tg=mk('button','',w.p?'Modifica WhatsApp':'Configura WhatsApp');tg.style.cssText='margin-top:8px;width:100%';C.appendChild(tg);
   var bx=mk('div');bx.style.display='none';C.appendChild(bx);tg.onclick=function(){bx.style.display=bx.style.display?'':'none'};
   var st=function(t){var d=mk('div','');d.style.cssText='margin:12px 0 4px;font-weight:700';d.textContent=t;bx.appendChild(d)},hi=function(t){bx.appendChild(mk('div','hint',t))};
