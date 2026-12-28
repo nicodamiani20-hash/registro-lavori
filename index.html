@@ -1511,7 +1511,7 @@ function persEdit(q,day){
     doc.setTextColor(61,139,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Disponibilit\u00e0',15,y);y+=3;doc.setDrawColor(61,139,255);doc.setLineWidth(0.6);doc.line(15,y,195,y);doc.setLineWidth(0.2);y+=6;doc.setTextColor(0);
     doc.setFont('helvetica','normal');doc.setFontSize(11);if(st.per.trim()){doc.text('Per: '+st.per.trim(),15,y);y+=5}doc.text('Periodo: dal '+fdt(st.a)+' al '+fdt(st.b)+'  \u00b7  '+days.length+(days.length===1?' giorno disponibile':' giorni disponibili'),15,y);y+=5;
     if(st.note.trim()){var nl=doc.splitTextToSize(st.note.trim(),180);doc.setTextColor(90);doc.text(nl,15,y);y+=nl.length*5;doc.setTextColor(0)}y+=4;
-    var set={};days.forEach(function(d){set[d]=1});var ms=[];var m=st.a.slice(0,7);while(m<=st.b.slice(0,7)){if(days.some(function(d){return d.slice(0,7)===m})))ms.push(m);var p=m.split('-'),nx=new Date(+p[0],+p[1],1);m=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0')}
+    var set={};days.forEach(function(d){set[d]=1});var ms=[];var m=st.a.slice(0,7);while(m<=st.b.slice(0,7)){if(days.some(function(d){return d.slice(0,7)===m}))ms.push(m);var p=m.split('-'),nx=new Date(+p[0],+p[1],1);m=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0')}
     var cw=12.2,ch=8,gw=cw*7,col=0,rowH=0,x0=[15,15+gw+11.6];
     ms.forEach(function(m){var p=m.split('-'),first=new Date(+p[0],+p[1]-1,1),off=(first.getDay()+6)%7,dim=new Date(+p[0],+p[1],0).getDate(),rows=Math.ceil((off+dim)/7),h=8+6+rows*ch+8;
       if(col===0&&y+h>282){doc.addPage();drawLH(doc,LHD);y=48}
