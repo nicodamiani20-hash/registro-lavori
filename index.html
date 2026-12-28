@@ -2854,8 +2854,15 @@ $('rfic').onclick=async function(){
         it.push({name:(L[0].n||'Prestazione').trim(),description:ds,qty:same?n:1,measure:same?'gg':'',net_price:same?day(L[0]):sum,vat:V,apply_withholding_taxes:false})});
       // SPESE, separate dai lavori
       r.rows.forEach(function(x){km+=kmv(x);kq+=(x.k||0)});
-      if(km>0){km=r2(km);tot+=km;it.push({name:'Rimborso chilometrico',description:kq+' km',qty:1,net_price:km,vat:V,apply_withholding_taxes:false})}
-      if(r.ex.length){var es=r2(r.ex.reduce(function(a,e){return a+e.a},0));tot+=es;it.push({name:'Spese',description:r.ex.map(function(e){return dd(e)+' '+e.label+' \u20ac '+e.a.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}).join('\n'),qty:1,net_price:es,vat:V,apply_withholding_taxes:false})}
+      // SPESE VEICOLO: rimborso km + telepass/pedaggi
+      var eur2=function(v){return '\u20ac '+v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})};
+      var isTel=function(e){return /telepass|pedagg|autostrad/i.test(e.label)};
+      var tel=r.ex.filter(isTel),oth=r.ex.filter(function(e){return !isTel(e)});
+      km=r2(km);var tq=r2(tel.reduce(function(a,e){return a+e.a},0));
+      if(km>0||tq>0){var vl=[];if(km>0)vl.push('Rimborso chilometrico: '+kq+' km '+eur2(km));if(tq>0)vl.push('Rimborso telepass: '+eur2(tq));
+        tot+=km+tq;it.push({name:'Spese veicolo',description:vl.join('\n'),qty:1,net_price:r2(km+tq),vat:V,apply_withholding_taxes:false})}
+      // SPESE generiche
+      if(oth.length){var es=r2(oth.reduce(function(a,e){return a+e.a},0));tot+=es;it.push({name:'Spese',description:oth.map(function(e){return dd(e)+' '+e.label+' '+eur2(e.a)}).join('\n'),qty:1,net_price:es,vat:V,apply_withholding_taxes:false})}
       if(tot>77.47&&f.bid!=null)it.push({name:'Bollo in fattura',net_price:2,qty:1,not_taxable:true,vat:{id:f.bid}});
       var today=new Date().toISOString().slice(0,10);
       var doc={type:'invoice',entity:ent,date:today,visible_subject:rtitle(),currency:{id:'EUR'},language:{code:'it',name:'Italiano'},items_list:it,e_invoice:true,ei_data:{payment_method:'MP05'}};
