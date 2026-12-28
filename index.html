@@ -2644,7 +2644,7 @@ function gpCode(k){return ["// Registro Lavori - collegamento permanente a Gmail
 "function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }",
 "function doGet() { return ContentService.createTextOutput('Registro Lavori: collegamento attivo'); }",
 "function autorizza() { Logger.log(Session.getEffectiveUser().getEmail()); UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }); }"].join('\n')}
-var GP_MAN=JSON.stringify({timeZone:'Europe/Rome',runtimeVersion:'V8',exceptionLogging:'STACKDRIVER',oauthScopes:['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/gmail.send','https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/userinfo.email'],webapp:{executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'}},null,2);
+var GP_MAN=JSON.stringify({timeZone:'Europe/Rome',runtimeVersion:'V8',exceptionLogging:'STACKDRIVER',dependencies:{enabledAdvancedServices:[{userSymbol:'Gmail',serviceId:'gmail',version:'v1'}]},oauthScopes:['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/gmail.send','https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/userinfo.email'],webapp:{executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'}},null,2);
 function gpCopy(t,what){(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){status(what+' copiato')},function(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');status(what+' copiato')}catch(e){status('Copia non riuscita')}ta.remove()})}
 var GPK=null,GPOPEN=false;
 function gpRender(){
@@ -2680,7 +2680,7 @@ function gpRender(){
       if(j.s===401){status('Chiave diversa: ricopia il codice (passo 2) e fai un nuovo deployment');return}
       if(j.s!==200)throw 0;
       return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:GPK,p:'threads?maxResults=1'})}).then(function(r){return r.json()}).then(function(j2){
-        if(j2.s!==200){status('Il collegamento risponde ma Gmail no ('+j2.s+'): rifai il passo 4');return}
+        if(j2.s!==200){status('Il collegamento risponde ma Gmail no ('+j2.s+'): ricopia il manifest (passo 3), salva, poi Gestisci deployment \u203a matita \u203a Nuova versione');return}
         if(!company||typeof company!=='object')company={};company.gp={u:u,k:GPK,e:(j.d&&j.d.email)||''};save();GPOPEN=false;GPK=null;gpRender();mailLoaded=false;loadMail();status('Collegamento permanente attivo')})
     }).catch(function(){status('Non risponde: controlla \u201cChi ha accesso: Chiunque\u201d e l\u2019URL')}).then(function(){bs.disabled=false;bs.textContent='Prova e salva'})},true);
   btn('Annulla',function(){GPOPEN=false;gpRender()});
