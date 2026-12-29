@@ -501,7 +501,8 @@ html body section#s3 .rbt button{font-size:15px!important;font-weight:600}
   <div class="card">
     <div class="cal" id="cal"></div>
     <div class="leg" id="leg"></div>
-    <button id="avbtn" style="width:100%;margin:12px 0 0">📅 Esporta disponibilità (PDF)</button>
+    <button id="mrbtn" style="width:100%;margin:12px 0 0">💌 Recap del mese da condividere</button>
+    <button id="avbtn" style="width:100%;margin:8px 0 0">📅 Esporta disponibilità (PDF)</button>
   </div>
   <div class="card">
     <div class="k" id="dayT" style="margin-bottom:4px"></div>
@@ -1489,6 +1490,59 @@ function persEdit(q,day){
     sel=x.d;month=x.d.slice(0,7);close();save();render();status(q?'Impegno aggiornato':'Impegno aggiunto')};
   o.style.display='flex';if(!q)setTimeout(function(){ni.focus()},50)}
 
+
+/*RECAP MESE*/
+(function(){
+  var opt={p:true,m:false};
+  function rgb(h){h=(h||'#888888').replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c}).join('');var n=parseInt(h,16);return isNaN(n)?[136,136,136]:[n>>16&255,n>>8&255,n&255]}
+  function jobs(m){var W=inM(m).filter(function(e){return e.t==='lavoro'}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0}),J=[];
+    W.forEach(function(e){var k=e.c+'|'+(e.n||'').trim().toLowerCase(),last=null;for(var i=J.length-1;i>=0;i--){if(J[i].k===k){last=J[i];break}}
+      if(last&&addD(last.ds[last.ds.length-1],1)>=e.d)last.ds.push(e.d),last.es.push(e);else J.push({k:k,c:cl(e.c),n:(e.n||'').trim(),ds:[e.d],es:[e]})});return J}
+  function rng(ds){var f=function(d){return +d.slice(8)},a=ds[0],b=ds[ds.length-1];if(ds.length===1)return new Date(a+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});var u=[];ds.forEach(function(d){if(u.indexOf(d)<0)u.push(d)});return 'dal '+f(a)+' al '+new Date(b+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' ('+u.length+' giorni)'}
+  function info(j){var L=[],locs=[],tms=[];j.es.forEach(function(e){if(e.loc&&locs.indexOf(e.loc)<0)locs.push(e.loc);if(e.t1&&e.t2){var t=e.t1+'\u2013'+e.t2;if(tms.indexOf(t)<0)tms.push(t)}});
+    if(locs.length)L.push('Luogo: '+locs.join(' / '));if(tms.length)L.push('Orari: '+(tms.length>3?'vari':tms.join(', ')));if(opt.m){var t=j.es.reduce(function(a,e){return a+e.a+(e.s||0)+kmv(e)},0);L.push('Importo: '+eur.format(t))}return L}
+  function txt(m){var J=jobs(m),t=mname(m,{month:'long',year:'numeric'});t='*Il mio mese \u00b7 '+t.charAt(0).toUpperCase()+t.slice(1)+'*\n';var nd={};J.forEach(function(j){j.ds.forEach(function(d){nd[d]=1})});t+=Object.keys(nd).length+' giorni di lavoro\n';
+    J.forEach(function(j){t+='\n\u2022 *'+rng(j.ds)+'* \u2014 '+(j.c?j.c.name:'Lavoro')+(j.n?' \u00b7 '+j.n:'');info(j).forEach(function(l){t+='\n   '+l})});
+    if(opt.p){var P=persL().filter(function(q){return q.d.slice(0,7)<=m&&(q.d2||q.d).slice(0,7)>=m}).sort(function(a,b){return a.d<b.d?-1:1});if(P.length){t+='\n\n*Impegni personali*';P.forEach(function(q){t+='\n\u2022 '+fdt(q.d)+(q.d2&&q.d2!==q.d?'\u2013'+fdt(q.d2):'')+(q.t1?' '+q.t1+(q.t2?'\u2013'+q.t2:''):'')+' \u2014 '+q.n})}}
+    if(!J.length)t+='\nNessun lavoro in programma.';return t}
+  async function pdf(m,share){var J=window.jspdf;if(!J){status('Libreria PDF non caricata: controlla la connessione');return}
+    var doc=new J.jsPDF({unit:'mm',format:'a4'}),y=16,nm=mname(m,{month:'long',year:'numeric'});nm=nm.charAt(0).toUpperCase()+nm.slice(1);
+    doc.setFillColor(61,139,255);doc.rect(0,0,210,4,'F');doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(30);doc.text('Il mio mese \u00b7 '+nm,15,y+4);
+    var JB=jobs(m),nd={};JB.forEach(function(j){j.ds.forEach(function(d){nd[d]=1})});doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(110);doc.text(Object.keys(nd).length+' giorni di lavoro',15,y+10);y+=16;
+    var p=m.split('-'),first=new Date(+p[0],+p[1]-1,1),off=(first.getDay()+6)%7,dim=new Date(+p[0],+p[1],0).getDate(),rows=Math.ceil((off+dim)/7),cw=180/7,ch=Math.min(26,150/rows);
+    doc.setFontSize(8);doc.setTextColor(120);['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].forEach(function(w,i){doc.text(w,15+i*cw+cw/2,y,{align:'center'})});y+=2;
+    for(var d=1;d<=dim;d++){var k=off+d-1,cx=15+(k%7)*cw,cy=y+Math.floor(k/7)*ch,ds=m+'-'+String(d).padStart(2,'0');
+      doc.setDrawColor(225);doc.setFillColor(ds===today?235:250,ds===today?242:250,ds===today?255:251);doc.roundedRect(cx+0.4,cy+0.4,cw-0.8,ch-0.8,1.6,1.6,'FD');
+      doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(k%7>4?200:60,k%7>4?60:60,k%7>4?60:60);doc.text(String(d),cx+2,cy+4);
+      var it=[];inM(m).filter(function(e){return e.t==='lavoro'&&e.d===ds}).forEach(function(e){var c=cl(e.c);it.push({t:(c?c.name:'Lavoro'),col:rgb(c&&c.color)})});
+      if(opt.p)persOn(ds).forEach(function(q){it.push({t:q.n,col:null})});
+      var ly=cy+6;it.slice(0,ch>20?3:2).forEach(function(x){var bh=4.2;if(x.col){doc.setFillColor(x.col[0],x.col[1],x.col[2]);doc.roundedRect(cx+1,ly,cw-2,bh,1,1,'F');doc.setTextColor(255)}else{doc.setDrawColor(150);doc.setLineDashPattern([0.6,0.6],0);doc.roundedRect(cx+1,ly,cw-2,bh,1,1,'S');doc.setLineDashPattern([],0);doc.setTextColor(70)}
+        doc.setFont('helvetica','bold');doc.setFontSize(6.3);var tt=x.t;while(doc.getTextWidth(tt)>cw-3.5&&tt.length>2)tt=tt.slice(0,-1);if(tt!==x.t)tt=tt.slice(0,-1)+'\u2026';doc.text(tt,cx+2,ly+3);ly+=bh+0.8});
+      if(it.length>(ch>20?3:2)){doc.setTextColor(120);doc.setFont('helvetica','normal');doc.setFontSize(6);doc.text('+'+(it.length-(ch>20?3:2)),cx+cw-2,cy+4,{align:'right'})}}
+    y+=rows*ch+8;
+    var np=function(h){if(y+h>285){doc.addPage();doc.setFillColor(61,139,255);doc.rect(0,0,210,4,'F');y=16}};
+    np(12);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(30);doc.text('Dettaglio dei lavori',15,y);y+=7;
+    if(!JB.length){doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(110);doc.text('Nessun lavoro in programma.',15,y);y+=6}
+    JB.forEach(function(j){var L=info(j),hd=(j.c?j.c.name:'Lavoro')+(j.n?' \u00b7 '+j.n:''),hl=doc.splitTextToSize(hd,140),h=6+hl.length*5+L.length*4.6+3;np(h);var col=rgb(j.c&&j.c.color);
+      doc.setFillColor(col[0],col[1],col[2]);doc.roundedRect(15,y-3.5,2.2,h-3,1,1,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(61,139,255);var r=rng(j.ds);doc.text(r.charAt(0).toUpperCase()+r.slice(1),20,y);y+=5;
+      doc.setTextColor(30);doc.setFontSize(11);doc.text(hl,20,y);y+=hl.length*5;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);L.forEach(function(l){var ll=doc.splitTextToSize(l,170);doc.text(ll,20,y);y+=4.6*ll.length});y+=4});
+    if(opt.p){var P=persL().filter(function(q){return q.d.slice(0,7)<=m&&(q.d2||q.d).slice(0,7)>=m}).sort(function(a,b){return a.d<b.d?-1:1});if(P.length){np(14);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(30);doc.text('Impegni personali',15,y);y+=7;doc.setFontSize(10);
+      P.forEach(function(q){np(6);doc.setFont('helvetica','bold');doc.setTextColor(61,139,255);doc.text(fdt(q.d)+(q.d2&&q.d2!==q.d?' \u2013 '+fdt(q.d2):'')+(q.t1?'  '+q.t1+(q.t2?'\u2013'+q.t2:''):''),15,y);doc.setFont('helvetica','normal');doc.setTextColor(30);var ql=doc.splitTextToSize(q.n+(q.note?' \u2014 '+q.note:''),120);doc.text(ql,75,y);y+=5*ql.length+1})}}
+    var fn='Il-mio-mese-'+m+'.pdf';
+    if(share){try{var f=new File([doc.output('blob')],fn,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Il mio mese \u00b7 '+nm});return}}catch(e){if(e&&e.name==='AbortError')return}}
+    try{var dl=await claude.use('downloads');if(dl)await dl.save({filename:fn,data:doc.output('arraybuffer')});else doc.save(fn);status('PDF pronto')}catch(e){try{doc.save(fn);status('PDF pronto')}catch(_){status('Download non riuscito')}}}
+  function open(){var o=$('mrd');if(!o){o=mk('div');o.id='mrd';o.style.cssText='position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o);o.onclick=function(ev){if(ev.target===o)o.style.display='none'}}
+    o.textContent='';var cd=mk('div','card');cd.style.cssText='width:100%;max-width:440px;max-height:90vh;overflow:auto;margin:0';o.appendChild(cd);
+    var m=month,t=mname(m,{month:'long',year:'numeric'});cd.appendChild(mk('div','k','Recap del mese da condividere'));var h=mk('div','',t);h.style.cssText='font-size:20px;font-weight:700;margin:6px 2px 2px;text-transform:capitalize';cd.appendChild(h);
+    cd.appendChild(mk('div','hint','Calendario del mese con tutti i lavori: date, cliente, descrizione, luogo e orari. Per un altro mese, cambialo nel calendario e riapri.'));
+    var ck=function(lbl,k){var l=document.createElement('label');l.className='ck';l.style.margin='10px 2px 0';var c=document.createElement('input');c.type='checkbox';c.checked=!!opt[k];c.onchange=function(){opt[k]=c.checked};l.appendChild(c);l.appendChild(document.createTextNode(lbl));cd.appendChild(l)};
+    ck('Includi i miei impegni personali','p');ck('Mostra gli importi','m');
+    var bt=function(lbl,cls,fn){var b=mk('button',cls,lbl);b.style.cssText='width:100%;height:48px;margin:10px 0 0';b.onclick=fn;cd.appendChild(b);return b};
+    bt('Condividi PDF (WhatsApp, Messaggi\u2026)','pri',function(){pdf(m,true)});bt('Scarica PDF','',function(){pdf(m,false)});
+    bt('Invia come testo su WhatsApp','',function(){window.open('https://wa.me/?text='+encodeURIComponent(txt(m)),'_blank')});
+    bt('Chiudi','',function(){o.style.display='none'});o.style.display='flex'}
+  $('mrbtn').onclick=open;
+})();
 /*DISPONIBILITA*/
 (function(){
   var st=null;
