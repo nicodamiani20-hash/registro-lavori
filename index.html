@@ -1045,6 +1045,9 @@ function hrs(e){if(!e||e.t!=='lavoro'||!e.t1||!e.t2)return 0;var a=tmin(e.t1),b=
 function fh(h){var m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?H+'h '+(M<10?'0':'')+M+'m':H+'h'}
 function isMx(c){return !!c&&/media\s*extreme/i.test(c.name||'')}
 function otOn(c){return isImput(c)||isMx(c)}
+var MX_FROM='2027-01-01';
+function otFix(){var ch=0;entries.forEach(function(e){if(e.t!=='lavoro'||e.d<MX_FROM)return;var c=cl(e.c);if(!isMx(c))return;var h=hrs(e);if(!(h>0)){if(e.so){e.s=Math.max(0,Math.round(((e.s||0)-e.so)*100)/100);if(e.sd&&e.sn)e.sn=e.sn.replace(e.sd,'').replace(/^\s*·\s*|\s*·\s*$/g,'').trim();if(!e.sn)delete e.sn;delete e.so;delete e.sd;ch=1}return}
+  var p=imputPay(c,h,e);if((e.so||0)===p.x&&(e.sd||'')===(p.x?p.d:''))return;var a0=e.a;imputApply(e,c);e.a=a0;ch=1});if(ch)save()}
 function imputPay(c,h,e){var B=+(c&&c.rate)||0,x=0,d='';if(isMx(c)){if(h>9+1e-9){x=Math.round((h-9)*30*100)/100;d='Straordinario: '+fh(h-9)+' oltre 9h nette ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}if(h>15){x=B;d='Tariffa doppia: '+fh(h)+' nette (oltre 15h)'}else if(h>11){x=Math.round((h-11)*30*100)/100;d='Straordinario: '+fh(h-11)+' extra ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}
 function imputNote(c,h,e){if(!otOn(c)||!(h>0))return '';var p=imputPay(c,h,e);return (isMx(c)?'Mediaextreme':'Imput')+': '+fh(h)+' nette → base '+eur.format(p.a)+(p.x?' + supplemento '+eur.format(p.x)+' ('+p.d+')':'')}
 function imputApply(e,c){var h=hrs(e);if(!otOn(c)||!(h>0))return;var p=imputPay(c,h,e),bs=Math.max(0,(e.s||0)-(e.so||0)),bn=(e.sn||'');if(e.sd&&bn.indexOf(e.sd)>=0)bn=bn.replace(e.sd,'').replace(/^\s*·\s*|\s*·\s*$/g,'').trim();
@@ -1311,6 +1314,7 @@ function spesaEdit(x){
     close();ysp=+x.d.slice(0,4);if(msp!==0)msp=+x.d.slice(5,7);month=x.d.slice(0,7);save();render();status('Spesa modificata')};
   o.style.display='flex'}
 function render(){
+  try{otFix()}catch(_){}
   $('mlabel').textContent=mname(month,{month:'long',year:'numeric'});
   var list=inM(month).sort(function(a,b){return b.d.localeCompare(a.d)||b.id-a.id});
   var i=sum(list,'lavoro'),o=sum(list,'spesa'),p=i-o,dd=days(month);
