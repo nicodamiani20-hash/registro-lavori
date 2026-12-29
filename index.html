@@ -1045,7 +1045,7 @@ function hrs(e){if(!e||e.t!=='lavoro'||!e.t1||!e.t2)return 0;var a=tmin(e.t1),b=
 function fh(h){var m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?H+'h '+(M<10?'0':'')+M+'m':H+'h'}
 function isMx(c){return !!c&&/media\s*extreme/i.test(c.name||'')}
 function otOn(c){return isImput(c)||isMx(c)}
-function imputPay(c,h,e){var B=+(c&&c.rate)||0,x=0,d='';if(isMx(c)){var g=h+((e&&+e.tb)||0)/60;if(g>10+1e-9){x=Math.round((g-10)*30*100)/100;d='Straordinario: '+fh(g-10)+' oltre 9h+1h pausa ('+fh(g)+' totali)'}return {a:B,x:x,d:d}}if(h>15){x=B;d='Tariffa doppia: '+fh(h)+' nette (oltre 15h)'}else if(h>11){x=Math.round((h-11)*30*100)/100;d='Straordinario: '+fh(h-11)+' extra ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}
+function imputPay(c,h,e){var B=+(c&&c.rate)||0,x=0,d='';if(isMx(c)){if(h>9+1e-9){x=Math.round((h-9)*30*100)/100;d='Straordinario: '+fh(h-9)+' oltre 9h nette ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}if(h>15){x=B;d='Tariffa doppia: '+fh(h)+' nette (oltre 15h)'}else if(h>11){x=Math.round((h-11)*30*100)/100;d='Straordinario: '+fh(h-11)+' extra ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}
 function imputNote(c,h,e){if(!otOn(c)||!(h>0))return '';var p=imputPay(c,h,e);return (isMx(c)?'Mediaextreme':'Imput')+': '+fh(h)+' nette → base '+eur.format(p.a)+(p.x?' + supplemento '+eur.format(p.x)+' ('+p.d+')':'')}
 function imputApply(e,c){var h=hrs(e);if(!otOn(c)||!(h>0))return;var p=imputPay(c,h,e),bs=Math.max(0,(e.s||0)-(e.so||0)),bn=(e.sn||'');if(e.sd&&bn.indexOf(e.sd)>=0)bn=bn.replace(e.sd,'').replace(/^\s*·\s*|\s*·\s*$/g,'').trim();
   e.a=p.a;e.s=Math.round((bs+p.x)*100)/100;e.sn=[bn,p.d].filter(Boolean).join(' · ');if(p.x){e.so=p.x;e.sd=p.d}else{delete e.so;delete e.sd;e.sn=bn}}
