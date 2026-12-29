@@ -2677,7 +2677,7 @@ function renderTax(){
   var list=entries.filter(function(e){if(e.t!=='lavoro'||e.d.slice(0,4)!==tcfg.y)return false;var c=e.c?cl(e.c):null;return !(c&&/^\s*doc\b/i.test(c.name))});
   var paid=list.filter(function(e){return e.p}),unp=list.filter(function(e){return !e.p});
   var rp=paid.reduce(function(a,e){return a+owed(e)},0),ru=unp.reduce(function(a,e){return a+owed(e)},0);
-  var rev=tcfg.all?rp+ru:rp;
+  var rev=rp+ru;
   var coef=(+tcfg.coef||0)/100,rate=(+tcfg.rate||0)/100;
   var base=rev*coef,inps=rev>0?inpsCalc(base,tcfg.red):0;
   var imp=Math.max(0,base-inps),tax=imp*rate,tot=tax+inps;
@@ -2689,6 +2689,7 @@ function renderTax(){
   c1.appendChild(g1);
   var tt=mk('div','v out',eur.format(tot));tt.style.cssText='font-size:30px;font-weight:700;margin-top:14px';
   c1.appendChild(mk('div','k','Totale')).style.marginTop='14px';c1.appendChild(tt);
+  c1.appendChild(mk('div','hint','Stima su '+eur.format(rev)+' di lavori: '+eur.format(rp)+' gi\u00e0 incassati e '+eur.format(ru)+' ancora da incassare.'));
   T.appendChild(c1);
 }
 $('tSel').onchange=function(){tcfg.y=this.value;tsave();renderTax()};
