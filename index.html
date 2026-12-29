@@ -2667,6 +2667,53 @@ function inpsCalc(base,red){
   var c=a1*Math.min(b,cap1)+a2*Math.max(0,b-cap1)+7.44;
   return red?c*0.65:c;
 }
+/*TASSE: F24 pagati e previsione*/
+function taxDoc(e){var c=e.c?cl(e.c):null;return !!(c&&/^\s*doc\b/i.test(c.name))}
+function taxFatt(y){var o={app:0,doc:0};entries.forEach(function(e){if(e.t==='lavoro'&&e.d.slice(0,4)===y)o[taxDoc(e)?'doc':'app']+=owed(e)});return o}
+function taxCfg(y){return (company&&company.tax&&company.tax[y])||{}}
+function taxF24(y){var g={fix:0,red:0,inail:0,alt:0,tot:0};entries.forEach(function(e){if(e.t!=='spesa'||e.cat!=='Tasse'||e.d.slice(0,4)!==y)return;var n=e.n||'';
+  g[/imposta sostitutiva|sul reddito|INPS artigiani|INPS acconto/i.test(n)?'red':/INPS/i.test(n)?'fix':/INAIL/i.test(n)?'inail':'alt']+=e.a;g.tot+=e.a});return g}
+/* acconti dell'anno letti dagli F24 importati: null se mancano */
+function taxAcc(y){var i1=0,i2=0,a=[];f24s.forEach(function(r){if(r.gone||String(r.due).slice(0,4)!==y)return;(r.mods||[]).forEach(function(m){m.rows.forEach(function(x){if(x.cod==='1790')i1+=+x.imp||0;else if(x.cod==='1791')i2+=+x.imp||0;else if(x.sez==='INPS'&&x.cau==='AP'&&String(x.per).indexOf('/'+y)>=0)a.push([r.due,+x.imp||0])})})});
+  a.sort(function(p,q){return p[0]<q[0]?-1:1});var ok=i1>0&&i2>0&&a.length===2;return ok?{ai:i1+i2,ap:a[0][1]+a[1][1],cr:Math.max(0,a[1][1]-a[0][1])}:null}
+/* p: fat, coef, rate, red, fix (INPS fissi pagati), ai/ap (acconti imposta e INPS), cr (credito INPS usato) */
+function taxPlan(p){
+  var b=p.fat*p.coef,q=function(x){return Math.round(x*100)/100};
+  var fissi=inpsCalc(0,p.red),inps=Math.max(0,inpsCalc(b,p.red)-fissi),imp=Math.max(0,b-p.fix-p.ap)*p.rate;
+  var si=imp-p.ai,sp=inps-p.ap-p.cr,h=function(s,a){var g=s+a/2,n=a/2;if(g<0){n=Math.max(0,n+g);g=0}return [q(g),q(n)]};
+  var I=h(si,imp),P=h(sp,inps);
+  return {inps:q(inps),imp:q(imp),si:q(si),sp:q(sp),fr:q(fissi/4),giuI:I[0],novI:I[1],giuP:P[0],novP:P[1]}}
+function taxRow(c,a,s,v,cls){var r=mk('div');r.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--bd)';var l=mk('div');l.style.minWidth='0';var t=mk('div','',a);t.style.fontWeight='600';l.appendChild(t);if(s){var h=mk('div','hint',s);h.style.cssText='margin:2px 0 0;padding:0;font-size:13px';l.appendChild(h)}var x=mk('b',cls||'',v);x.style.whiteSpace='nowrap';r.appendChild(l);r.appendChild(x);c.appendChild(r)}
+function taxExtra(T){
+  var y='2026',ny='2027';if(tcfg.y!==y&&tcfg.y!==ny)return;
+  var F=taxFatt(y),C=taxCfg(y),g=taxF24(y),fat=C.fat>0?C.fat:F.app,tot=fat+F.doc,E=function(x){return eur.format(x)},pc=function(a,b){return b>0?(a/b*100).toFixed(2).replace('.',',')+'%':'\u2014'};
+  if(tcfg.y===y){
+    var c=mk('div','card');c.appendChild(mk('div','k','F24 pagati nel '+y+' rispetto al fatturato'));
+    var gr=mk('div','grid');stat(gr,'Senza Doc',pc(g.tot,fat),'out');stat(gr,'Con Doc',pc(g.tot,tot),'out');c.appendChild(gr);
+    var sp=mk('div');sp.style.marginTop='14px';c.appendChild(sp);
+    [['Fatturato senza Doc',C.fat>0?'Incassato inserito da te. Lavori nell\u2019app: '+E(F.app):'Dai lavori nell\u2019app',fat,''],['Doc Servizi','Importi gi\u00e0 netti',F.doc,''],['Fatturato con Doc','',tot,'']].forEach(function(x){taxRow(sp,x[0],x[1],E(x[2]),x[3])});
+    [['INPS fissi',g.fix],['Imposta sostitutiva e INPS sul reddito',g.red],['INAIL',g.inail],['Diritto camerale, bolli e altro',g.alt]].forEach(function(x){taxRow(sp,x[0],pc(x[1],fat)+' senza Doc \u00b7 '+pc(x[1],tot)+' con Doc',E(x[1]),'out')});
+    taxRow(sp,'Totale F24','',E(g.tot),'out');
+    c.appendChild(mk('div','hint','Somma delle spese con voce Tasse del '+y+'.'));T.appendChild(c)}
+  var A=taxAcc(y),has=function(k){return typeof C[k]==='number'},val=function(k){return has(k)?C[k]:A?A[k]:null},ai=val('ai'),ap=val('ap'),cr=val('cr');
+  var d=mk('div','card');d.appendChild(mk('div','k','F24 da pagare nel '+ny+' (sull\u2019incassato '+y+')'));
+  if(ai===null||ap===null){d.appendChild(mk('div','hint','Mancano gli acconti versati nel '+y+': inseriscili qui sotto in \u201cDati del calcolo\u201d.'))}
+  else{var p=taxPlan({fat:fat,coef:(+tcfg.coef||0)/100,rate:(+tcfg.rate||0)/100,red:tcfg.red,fix:g.fix||inpsCalc(0,tcfg.red),ai:ai,ap:ap,cr:cr||0});
+    var feb=p.fr+g.inail,giu=p.giuI+p.giuP,nov=p.novI+p.novP,sum=feb+p.fr*3+giu+nov+g.alt,sg=function(n,v){return n+(v<0?' a credito ':' da versare ')+E(Math.abs(v))};
+    var bt=mk('div','v out',E(sum));bt.style.cssText='font-size:30px;font-weight:700;margin:8px 0 12px';d.appendChild(bt);
+    taxRow(d,'16 febbraio','INPS fissi '+E(p.fr)+' \u00b7 INAIL '+E(g.inail),E(feb),'out');
+    taxRow(d,'17 maggio','INPS fissi',E(p.fr),'out');
+    taxRow(d,'30 giugno','Imposta '+E(p.giuI)+' \u00b7 INPS sul reddito '+E(p.giuP)+'. Saldo '+y+' + 1\u00b0 acconto '+ny+': '+sg('imposta',p.si)+', '+sg('INPS',p.sp),E(giu),'out');
+    taxRow(d,'20 agosto','INPS fissi',E(p.fr),'out');
+    taxRow(d,'16 novembre','INPS fissi',E(p.fr),'out');
+    taxRow(d,'30 novembre','2\u00b0 acconto '+ny+': imposta '+E(p.novI)+' \u00b7 INPS sul reddito '+E(p.novP),E(nov),'out');
+    taxRow(d,'Durante l\u2019anno','Diritto camerale e bolli, come nel '+y,E(g.alt),'out');
+    d.appendChild(mk('div','hint','Stima su '+E(fat)+' incassati senza Doc, con i valori INPS '+y+'. Gli importi esatti li d\u00e0 il commercialista.'))}
+  var D=mk('details');D.style.marginTop='10px';if(ai===null||ap===null)D.open=true;var S=mk('summary','','Dati del calcolo');S.style.cssText='cursor:pointer;padding:8px 0;font-weight:600';D.appendChild(S);var N={};
+  [['fat','Incassato '+y+' senza Doc (pagamenti ricevuti dal 1/1 al 31/12)',F.app],['ai','Acconti imposta sostitutiva '+y+' (codici 1790 + 1791)',A&&A.ai],['ap','Acconti INPS sul reddito '+y+' (causale AP, 1\u00b0 + 2\u00b0)',A&&A.ap],['cr','Credito INPS usato nel 1\u00b0 acconto',A&&A.cr]].forEach(function(x){
+    var l=mk('label','k',x[1]);l.style.cssText='display:block;margin:10px 2px 4px';var i=document.createElement('input');i.type='number';i.step='0.01';i.min='0';i.inputMode='decimal';i.value=has(x[0])?C[x[0]]:'';i.placeholder=typeof x[2]==='number'?'automatico: '+E(x[2]):'da inserire';i.style.cssText='width:100%;box-sizing:border-box;margin:4px 0 0';l.appendChild(i);D.appendChild(l);N[x[0]]=i});
+  var b=mk('button','pri','Salva');b.style.cssText='width:100%;margin-top:12px';b.onclick=function(){var o={};Object.keys(N).forEach(function(k){var s=N[k].value.trim();if(s!==''&&+s>=0)o[k]=+s});if(!company||typeof company!=='object')company={};if(!company.tax)company.tax={};company.tax[y]=o;save();renderTax();status('Dati tasse salvati')};D.appendChild(b);D.appendChild(mk('div','hint','Lascia vuoto un campo per usare il valore automatico.'));
+  d.appendChild(D);T.appendChild(d)}
 function renderTax(){
   var yrs={};yrs[today.slice(0,4)]=1;entries.forEach(function(e){yrs[e.d.slice(0,4)]=1});
   var ys=Object.keys(yrs).sort().reverse();if(!ys.length)ys=[today.slice(0,4)];
@@ -2677,7 +2724,7 @@ function renderTax(){
   var list=entries.filter(function(e){if(e.t!=='lavoro'||e.d.slice(0,4)!==tcfg.y)return false;var c=e.c?cl(e.c):null;return !(c&&/^\s*doc\b/i.test(c.name))});
   var paid=list.filter(function(e){return e.p}),unp=list.filter(function(e){return !e.p});
   var rp=paid.reduce(function(a,e){return a+owed(e)},0),ru=unp.reduce(function(a,e){return a+owed(e)},0);
-  var rev=rp+ru;
+  var rev=rp+ru,man=taxCfg(tcfg.y).fat;if(man>0)rev=man;
   var coef=(+tcfg.coef||0)/100,rate=(+tcfg.rate||0)/100;
   var base=rev*coef,inps=rev>0?inpsCalc(base,tcfg.red):0;
   var imp=Math.max(0,base-inps),tax=imp*rate,tot=tax+inps;
@@ -2689,8 +2736,9 @@ function renderTax(){
   c1.appendChild(g1);
   var tt=mk('div','v out',eur.format(tot));tt.style.cssText='font-size:30px;font-weight:700;margin-top:14px';
   c1.appendChild(mk('div','k','Totale')).style.marginTop='14px';c1.appendChild(tt);
-  c1.appendChild(mk('div','hint','Stima su '+eur.format(rev)+' di lavori: '+eur.format(rp)+' gi\u00e0 incassati e '+eur.format(ru)+' ancora da incassare.'));
+  c1.appendChild(mk('div','hint',man>0?'Stima sull\u2019incassato '+tcfg.y+' inserito da te: '+eur.format(rev)+'.':'Stima su '+eur.format(rev)+' di lavori: '+eur.format(rp)+' gi\u00e0 incassati e '+eur.format(ru)+' ancora da incassare.'));
   T.appendChild(c1);
+  taxExtra(T);
 }
 $('tSel').onchange=function(){tcfg.y=this.value;tsave();renderTax()};
 
