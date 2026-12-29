@@ -1513,12 +1513,20 @@ function persEdit(q,day){
     doc.setFontSize(8);doc.setTextColor(120);['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].forEach(function(w,i){doc.text(w,15+i*cw+cw/2,y,{align:'center'})});y+=2;
     for(var d=1;d<=dim;d++){var k=off+d-1,cx=15+(k%7)*cw,cy=y+Math.floor(k/7)*ch,ds=m+'-'+String(d).padStart(2,'0');
       doc.setDrawColor(225);doc.setFillColor(ds===today?235:250,ds===today?242:250,ds===today?255:251);doc.roundedRect(cx+0.4,cy+0.4,cw-0.8,ch-0.8,1.6,1.6,'FD');
-      doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(k%7>4?200:60,k%7>4?60:60,k%7>4?60:60);doc.text(String(d),cx+2,cy+4);
-      var it=[];inM(m).filter(function(e){return e.t==='lavoro'&&e.d===ds}).forEach(function(e){var c=cl(e.c);it.push({t:(c?c.name:'Lavoro'),col:rgb(c&&c.color)})});
-      if(opt.p)persOn(ds).forEach(function(q){it.push({t:q.n,col:null})});
-      var ly=cy+6;it.slice(0,ch>20?3:2).forEach(function(x){var bh=4.2;if(x.col){doc.setFillColor(x.col[0],x.col[1],x.col[2]);doc.roundedRect(cx+1,ly,cw-2,bh,1,1,'F');doc.setTextColor(255)}else{doc.setDrawColor(150);doc.setLineDashPattern([0.6,0.6],0);doc.roundedRect(cx+1,ly,cw-2,bh,1,1,'S');doc.setLineDashPattern([],0);doc.setTextColor(70)}
-        doc.setFont('helvetica','bold');doc.setFontSize(6.3);var tt=x.t;while(doc.getTextWidth(tt)>cw-3.5&&tt.length>2)tt=tt.slice(0,-1);if(tt!==x.t)tt=tt.slice(0,-1)+'\u2026';doc.text(tt,cx+2,ly+3);ly+=bh+0.8});
-      if(it.length>(ch>20?3:2)){doc.setTextColor(120);doc.setFont('helvetica','normal');doc.setFontSize(6);doc.text('+'+(it.length-(ch>20?3:2)),cx+cw-2,cy+4,{align:'right'})}}
+      doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(k%7>4?200:60,k%7>4?60:60,k%7>4?60:60);doc.text(String(d),cx+2,cy+4)}
+    for(var d=1;d<=dim;d++){var k=off+d-1,cx=15+(k%7)*cw,cy=y+Math.floor(k/7)*ch,ds=m+'-'+String(d).padStart(2,'0');
+      var dow=k%7,ws=inM(m).filter(function(e){return e.t==='lavoro'&&e.d===ds}),nL=ws.length>1?2:1,bh=7.6;
+      var sm=function(dd,e){return inM(m).some(function(x){return x.t==='lavoro'&&x.d===dd&&x.c===e.c&&(x.n||'').trim().toLowerCase()===(e.n||'').trim().toLowerCase()})},hw=function(dd,e){return inM(m).some(function(x){return x.t==='lavoro'&&x.d===dd&&x.c===e.c})};
+      ws.slice(0,2).forEach(function(e,li){var c=cl(e.c),col=rgb(c&&c.color),pv=addD(ds,-1),nx=addD(ds,1);
+        var cont=dow>0&&e.n&&pv.slice(0,7)===m&&sm(pv,e);if(cont)return;var len=1;if(e.n){while(dow+len<=6&&+ds.slice(8)+len<=dim&&sm(addD(ds,len),e))len++}
+        var jl=dow>0&&pv.slice(0,7)===m&&hw(pv,e),jr=dow+len-1<6&&addD(ds,len).slice(0,7)===m&&hw(addD(ds,len),e);
+        var bx=cx+(jl?0:1),bw=len*cw-(jl?0:1)-(jr?0:1),by=cy+6+li*(bh+0.9);
+        doc.setFillColor(col[0],col[1],col[2]);doc.roundedRect(bx,by,bw,bh,1.2,1.2,'F');if(jl)doc.rect(bx,by,2,bh,'F');if(jr)doc.rect(bx+bw-2,by,2,bh,'F');
+        var fit=function(t,w){if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'\u2026')>w)t=t.slice(0,-1);return t+'\u2026'};
+        doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(6.4);doc.text(fit((c?c.name:'Lavoro'),bw-3),bx+1.5,by+3);
+        if(e.n){doc.setFont('helvetica','normal');doc.setFontSize(5.8);doc.text(fit(e.n,bw-3),bx+1.5,by+6.3)}});
+      if(ws.length>2){doc.setTextColor(120);doc.setFont('helvetica','normal');doc.setFontSize(6);doc.text('+'+(ws.length-2),cx+cw-2,cy+4,{align:'right'})}
+      if(opt.p){var pe=persOn(ds),py=cy+6+Math.min(ws.length,2)*(bh+0.9);pe.slice(0,Math.max(0,Math.floor((cy+ch-1-py)/5))).forEach(function(q){doc.setDrawColor(150);doc.setLineDashPattern([0.6,0.6],0);doc.roundedRect(cx+1,py,cw-2,4.2,1,1,'S');doc.setLineDashPattern([],0);doc.setTextColor(70);doc.setFont('helvetica','bold');doc.setFontSize(6.2);var tt=q.n;while(doc.getTextWidth(tt)>cw-4&&tt.length>2)tt=tt.slice(0,-1);if(tt!==q.n)tt=tt.slice(0,-1)+'\u2026';doc.text(tt,cx+2,py+3);py+=5})}}
     y+=rows*ch+8;
     var np=function(h){if(y+h>285){doc.addPage();doc.setFillColor(61,139,255);doc.rect(0,0,210,4,'F');y=16}};
     np(12);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(30);doc.text('Dettaglio dei lavori',15,y);y+=7;
