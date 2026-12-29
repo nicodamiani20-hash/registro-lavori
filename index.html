@@ -1043,9 +1043,11 @@ function timeRow(v,on,conf,btn){
 function tmin(v){var p=(v||'').split(':');return p.length<2?NaN:(+p[0])*60+(+p[1])}
 function hrs(e){if(!e||e.t!=='lavoro'||!e.t1||!e.t2)return 0;var a=tmin(e.t1),b=tmin(e.t2);if(isNaN(a)||isNaN(b))return 0;var m=b-a;if(m<=0)m+=1440;m-=(+e.tb||0);return Math.max(0,m)/60}
 function fh(h){var m=Math.round(h*60),H=Math.floor(m/60),M=m%60;return M?H+'h '+(M<10?'0':'')+M+'m':H+'h'}
-function imputPay(c,h){var B=+(c&&c.rate)||0,x=0,d='';if(h>15){x=B;d='Tariffa doppia: '+fh(h)+' nette (oltre 15h)'}else if(h>11){x=Math.round((h-11)*30*100)/100;d='Straordinario: '+fh(h-11)+' extra ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}
-function imputNote(c,h){if(!isImput(c)||!(h>0))return '';var p=imputPay(c,h);return 'Imput: '+fh(h)+' nette → base '+eur.format(p.a)+(p.x?' + supplemento '+eur.format(p.x)+' ('+p.d+')':'')}
-function imputApply(e,c){var h=hrs(e);if(!isImput(c)||!(h>0))return;var p=imputPay(c,h),bs=Math.max(0,(e.s||0)-(e.so||0)),bn=(e.sn||'');if(e.sd&&bn.indexOf(e.sd)>=0)bn=bn.replace(e.sd,'').replace(/^\s*·\s*|\s*·\s*$/g,'').trim();
+function isMx(c){return !!c&&/media\s*extreme/i.test(c.name||'')}
+function otOn(c){return isImput(c)||isMx(c)}
+function imputPay(c,h,e){var B=+(c&&c.rate)||0,x=0,d='';if(isMx(c)){var g=h+((e&&+e.tb)||0)/60;if(g>10+1e-9){x=Math.round((g-10)*30*100)/100;d='Straordinario: '+fh(g-10)+' oltre 9h+1h pausa ('+fh(g)+' totali)'}return {a:B,x:x,d:d}}if(h>15){x=B;d='Tariffa doppia: '+fh(h)+' nette (oltre 15h)'}else if(h>11){x=Math.round((h-11)*30*100)/100;d='Straordinario: '+fh(h-11)+' extra ('+fh(h)+' nette)'}return {a:B,x:x,d:d}}
+function imputNote(c,h,e){if(!otOn(c)||!(h>0))return '';var p=imputPay(c,h,e);return (isMx(c)?'Mediaextreme':'Imput')+': '+fh(h)+' nette → base '+eur.format(p.a)+(p.x?' + supplemento '+eur.format(p.x)+' ('+p.d+')':'')}
+function imputApply(e,c){var h=hrs(e);if(!otOn(c)||!(h>0))return;var p=imputPay(c,h,e),bs=Math.max(0,(e.s||0)-(e.so||0)),bn=(e.sn||'');if(e.sd&&bn.indexOf(e.sd)>=0)bn=bn.replace(e.sd,'').replace(/^\s*·\s*|\s*·\s*$/g,'').trim();
   e.a=p.a;e.s=Math.round((bs+p.x)*100)/100;e.sn=[bn,p.d].filter(Boolean).join(' · ');if(p.x){e.so=p.x;e.sd=p.d}else{delete e.so;delete e.sd;e.sn=bn}}
 function days(m){
   var p=m.split('-'),dim=new Date(+p[0],+p[1],0).getDate(),cur=today.slice(0,7),el=m<cur?dim:(m===cur?+today.slice(8):0);
@@ -1277,8 +1279,8 @@ function entryRow(x,showDate){
 }
 function timeBox(x){
   var b=mk('div'),h=mk('div','k','Orario di lavoro'),tot=mk('div','hint'),TR;
-  var lb=function(){var q=TR.get(),t={t:'lavoro',t1:q.t1,t2:q.t2,tb:pm(q.tb)};tot.textContent=hrs(t)?'Ore lavorate: '+fh(hrs(t))+(imputNote(cl(x.c),hrs(t))?' · '+imputNote(cl(x.c),hrs(t)):''):'Inserisci inizio e fine, poi premi Conferma: le ore si calcolano da sole.'};
-  var ap=function(list,m){var q=TR.get();list.forEach(function(e){e.t1=q.t1;e.t2=q.t2;e.tb=pm(q.tb);if(!e.t1&&!e.t2&&!e.tb){delete e.t1;delete e.t2;delete e.tb}else if(isImput(cl(e.c))&&hrs(e)>0){imputApply(e,cl(e.c));m+=' · '+imputNote(cl(e.c),hrs(e))}});save();render();status(m)};
+  var lb=function(){var q=TR.get(),t={t:'lavoro',t1:q.t1,t2:q.t2,tb:pm(q.tb)};tot.textContent=hrs(t)?'Ore lavorate: '+fh(hrs(t))+(imputNote(cl(x.c),hrs(t),t)?' · '+imputNote(cl(x.c),hrs(t),t):''):'Inserisci inizio e fine, poi premi Conferma: le ore si calcolano da sole.'};
+  var ap=function(list,m){var q=TR.get();list.forEach(function(e){e.t1=q.t1;e.t2=q.t2;e.tb=pm(q.tb);if(!e.t1&&!e.t2&&!e.tb){delete e.t1;delete e.t2;delete e.tb}else if(otOn(cl(e.c))&&hrs(e)>0){imputApply(e,cl(e.c));m+=' · '+imputNote(cl(e.c),hrs(e),e)}});save();render();status(m)};
   var ch=function(){var g=jobOf(x);
     if(g.length<2){ap([x],'Orario aggiornato');return}
     askChoice('Orario di lavoro',[(x.n||'').trim()+' · '+g.length+' giorni consecutivi: applicare lo stesso orario?'],[['Solo questo giorno',function(){ap([x],'Orario aggiornato')}],['Tutto il lavoro ('+g.length+' giorni)',function(){ap(g,'Orario aggiornato su '+g.length+' giorni')}]])};
@@ -2235,7 +2237,7 @@ function setPaid(x,v,msg){
     ds.forEach(function(d){
       if(W.multi&&entries.some(function(x){return x.t==='lavoro'&&x.c===c.id&&x.d===d}))return;
       var x={id:t+n,t:'lavoro',c:c.id,d:d,n:W.n.trim(),a:a,s:sp,sn:sp?W.sn.trim():'',p:!!W.paid};
-      if(k>0)x.k=k;if(W.loc.trim())x.loc=W.loc.trim();if(W.t1&&W.t2){x.t1=W.t1;x.t2=W.t2;if(pm(W.tb)>0)x.tb=pm(W.tb);if(isImput(c))imputApply(x,c)}entries.push(x);n++});
+      if(k>0)x.k=k;if(W.loc.trim())x.loc=W.loc.trim();if(W.t1&&W.t2){x.t1=W.t1;x.t2=W.t2;if(pm(W.tb)>0)x.tb=pm(W.tb);if(otOn(c))imputApply(x,c)}entries.push(x);n++});
     if(!n){status('Giornate già presenti per questo cliente');return}
     var first=ds[0];ov=false;month=first.slice(0,7);save();render();
     status(n===1?'Lavoro aggiunto':n+' giornate aggiunte'+(k>0&&!c.kmr?'. Attenzione: il cliente non ha un rimborso €/km, impostalo in Clienti':''));reset();draw()}
@@ -2286,7 +2288,7 @@ function setPaid(x,v,msg){
       row('Totale',eur.format((a+sp)*ds.length+(c2&&c2.kmr?Math.round(k*c2.kmr*100)/100*ds.length:0)))
     }
     if(W.step===1){var tr=mk('div','k','Orario di lavoro (facoltativo)');tr.style.marginTop='14px';Z.appendChild(tr);var ht=mk('div','hint');ht.style.whiteSpace='pre-line';
-      var th=function(){var t={t:'lavoro',t1:W.t1,t2:W.t2,tb:pm(W.tb)};ht.textContent=hrs(t)?'Ore al giorno: '+fh(hrs(t))+(days().length>1?' · totale '+fh(hrs(t)*days().length):'')+(imputNote(cl(W.c),hrs(t))?'\n'+imputNote(cl(W.c),hrs(t))+' (impostato da solo)':''):'Scegli o scrivi inizio e fine, poi premi Conferma: le ore si calcolano da sole.'};
+      var th=function(){var t={t:'lavoro',t1:W.t1,t2:W.t2,tb:pm(W.tb)};ht.textContent=hrs(t)?'Ore al giorno: '+fh(hrs(t))+(days().length>1?' · totale '+fh(hrs(t)*days().length):'')+(imputNote(cl(W.c),hrs(t),t)?'\n'+imputNote(cl(W.c),hrs(t),t)+' (impostato da solo)':''):'Scegli o scrivi inizio e fine, poi premi Conferma: le ore si calcolano da sole.'};
       var tw=timeRow({t1:W.t1,t2:W.t2,tb:W.tb},function(q){W.t1=q.t1;W.t2=q.t2;W.tb=q.tb;th()},function(q){status(hrs({t:'lavoro',t1:q.t1,t2:q.t2,tb:pm(q.tb)})?'Orario confermato':'Orario svuotato')});
       Z.appendChild(tw.el);Z.appendChild(ht);th()}
     if(W.step>0||true){var nv=mk('div','wnav');
