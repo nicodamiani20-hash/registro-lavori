@@ -332,6 +332,7 @@ body.pal .brand{justify-content:center;text-align:center;margin:10px 0 8px;borde
 body.pal .brand h1{font-size:28px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
 
 #pvw{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:10;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px}
+#s3 button.rdb{width:auto!important;margin:0;padding:6px 10px!important;font-size:12px!important;min-height:0!important;height:auto;line-height:1.2;flex:none}
 #s3 button.pri{padding:6px 10px!important;font-size:12px!important;min-height:0!important;height:auto;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center;width:auto;margin-top:8px}#rready .row button.pri{margin-top:0;flex:none;width:84px}#rready .row{justify-content:flex-end}#rready .row span:nth-child(2){margin-right:auto}
 .pvbar{display:flex;gap:8px;max-width:640px;margin:0 auto 10px}.pvbar .pri{margin-top:0}
 .sheet{background:#fff;color:#111;border-radius:6px;padding:16px;max-width:640px;margin:0 auto;box-shadow:0 1px 6px rgba(0,0,0,.25);font-size:13px}
@@ -1774,6 +1775,11 @@ try{(function(){var q=document.getElementById('splash'),v=document.getElementByI
   setTimeout(fin,5000)})()}catch(e){var q0=document.getElementById('splash');if(q0)q0.remove();document.body.classList.add('spl-done')}
 (function(){try{var l=document.createElement('link');l.rel='icon';l.id='fav1';l.href=coLogoSrc();document.head.appendChild(l);coIcon()}catch(e){}})();
 function isLastDay(){return addD(today,1).slice(0,7)!==today.slice(0,7)}
+/*GIA RENDICONTATI: company.rdone['AAAA-MM|cliente']=[id dei lavori]; se arriva un lavoro nuovo il rendiconto torna in elenco*/
+function rdIds(m,c){return entries.filter(function(e){return e.t==='lavoro'&&String(e.c)===String(c)&&e.d.slice(0,7)===m}).map(function(e){return String(e.id)})}
+function rdIs(m,c){var L=company&&company.rdone&&company.rdone[m+'|'+c];return !!L&&rdIds(m,c).every(function(i){return L.indexOf(i)>=0})}
+function rdSet(m,c,on){if(!company||typeof company!=='object')company={};if(!company.rdone)company.rdone={};if(on)company.rdone[m+'|'+c]=rdIds(m,c);else delete company.rdone[m+'|'+c];save();renderReady()}
+var RDOPEN=false;
 function renderReady(){
   try{fckRender()}catch(_){}
   $('rlogo').src=coLogoSrc();
@@ -1781,10 +1787,12 @@ function renderReady(){
   var cur=today.slice(0,7),last=isLastDay(),ms={};
   entries.forEach(function(e){if(e.t==='lavoro'&&e.c){var m=e.d.slice(0,7);if(m<cur||(last&&m===cur))ms[m]=ms[m]||{}; if(ms[m]){ms[m][e.c]=ms[m][e.c]||{t:0,u:0};ms[m][e.c].t+=owed(e);if(!e.p)ms[m][e.c].u++}}});
   Object.keys(ms).forEach(function(m){Object.keys(ms[m]).forEach(function(c){if(!ms[m][c].u)delete ms[m][c]});if(!Object.keys(ms[m]).length)delete ms[m]});
+  var dn=[];Object.keys(ms).sort().reverse().forEach(function(m){Object.keys(ms[m]).forEach(function(c){if(!rdIs(m,c))return;var k=cl(+c);if(k)dn.push({m:m,c:k,t:ms[m][c].t});delete ms[m][c]});if(!Object.keys(ms[m]).length)delete ms[m]});
   var list=Object.keys(ms).sort().reverse().slice(0,3);
-  if(!list.length){R.style.display='none';return}
+  if(!list.length&&!dn.length){R.style.display='none';return}
   R.style.display='';
   R.appendChild(mk('div','k','Rendiconti pronti'));
+  if(!list.length)R.appendChild(mk('div','hint','Nessun rendiconto da fare.'));
   list.forEach(function(m){
     var h=mk('div','',mname(m+'-01',{month:'long',year:'numeric'}));h.style.cssText='font-weight:700;margin:10px 0 4px;text-transform:capitalize';R.appendChild(h);
     clients.filter(function(c){return ms[m][c.id]!=null}).sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(c){
@@ -1796,9 +1804,13 @@ function renderReady(){
       var b=mk('button','pri','PDF');b.onclick=function(){go(function(){$('rpdf').onclick()})};
       var em=mk('button','pri','Email');em.onclick=function(){go(sendRen)};
       var wa=mk('button','pri wab','WhatsApp');wa.onclick=function(){go(waRen)};
-      row.appendChild(a);row.appendChild(b);if(window.__gconnect)row.appendChild(em);row.appendChild(wa);R.appendChild(row);
+      row.appendChild(a);row.appendChild(b);if(window.__gconnect)row.appendChild(em);row.appendChild(wa);
+      var ok=mk('button','rdb','Gi\u00e0 fatto');ok.title='Togli dall\u2019elenco: gi\u00e0 rendicontato';ok.onclick=function(){rdSet(m,c.id,true);status(c.name+': tolto dall\u2019elenco')};row.appendChild(ok);R.appendChild(row);
     });
   });
+  if(dn.length){var D=mk('details');D.style.marginTop='12px';D.open=RDOPEN;D.ontoggle=function(){RDOPEN=D.open};var S=mk('summary','','Gi\u00e0 rendicontati ('+dn.length+')');S.style.cssText='cursor:pointer;padding:6px 0;font-weight:600';D.appendChild(S);
+    dn.forEach(function(g){var w=mk('div','row');w.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';var t=mk('span','hint',g.c.name+' \u00b7 '+mname(g.m+'-01',{month:'short',year:'numeric'})+' \u00b7 '+eur.format(g.t));t.style.cssText='flex:1;min-width:0;margin:0';w.appendChild(t);
+      var b=mk('button','rdb','Rimetti');b.onclick=function(){rdSet(g.m,g.c.id,false);status(g.c.name+': rimesso in elenco')};w.appendChild(b);D.appendChild(w)});R.appendChild(D)}
 }
 function rgroups(c){
   var rows=entries.filter(function(e){return e.t==='lavoro'&&e.c===c.id}).sort(function(a,b){return a.d.localeCompare(b.d)});
