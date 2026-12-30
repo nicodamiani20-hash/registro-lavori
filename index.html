@@ -442,6 +442,14 @@ html body section#s3 .rbt button{font-size:15px!important;font-weight:600}
 
 #fchk .fck{padding:10px 0;border-top:1px solid var(--bd)}#fchk .fckt{display:flex;gap:10px;align-items:flex-start}#fchk .fckt .hint{margin:2px 0 0}
 #fchk .fcka{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}#fchk .fcka button{margin:0!important;width:auto!important;flex:0 0 auto;padding:6px 12px!important;font-size:12px!important;height:auto!important;min-height:0!important}
+/*LAVORI NEL CALENDARIO: tutti alti uguali (nome cliente + descrizione)*/
+#cal .chip.job{box-sizing:border-box;height:40px;padding:0 4px;font-size:10px;letter-spacing:-.01em;display:flex;flex-direction:column;justify-content:center;gap:1px;margin-top:3px}
+#cal .chip.job .cn{overflow:hidden;text-overflow:clip;white-space:nowrap;line-height:1.2;text-align:left}
+#cal .chip.job .cdi{flex:none;line-height:1.15}
+#cal .chip.job.sp .cdi{display:block;white-space:nowrap;text-overflow:ellipsis}
+body.v-pc #cal .chip.job .cn{text-overflow:ellipsis}
+body.v-pc #cal .chip.job{height:36px;padding:0 9px;font-size:12px}
+body.v-pc #cal .chip.job .cdi{display:block;font-size:10.5px;white-space:nowrap;text-overflow:ellipsis}
 /*BARRA MESI PC*/
 html body.calv.v-pc main{max-width:1240px;padding:16px 32px 90px}
 .mstr{display:none}
@@ -1477,18 +1485,18 @@ function renderCal(){
     var ws=entries.filter(function(e){return e.d===ds&&e.t==='lavoro'});
     var dow=(new Date(ds+'T12:00:00').getDay()+6)%7;
     ws.slice(0,2).forEach(function(e){
-      var c=e.c?cl(e.c):null,jl=dow>0&&hasW(addD(ds,-1),e.c),jr=dow<6&&hasW(addD(ds,1),e.c);
+      var c=e.c?cl(e.c):null,jn=function(d){return sameW(d,e.c,e.n||'')},jl=dow>0&&jn(addD(ds,-1)),jr=dow<6&&jn(addD(ds,1));
       var cont=dow>0&&e.n&&sameW(addD(ds,-1),e.c,e.n),len=1;
       if(!cont&&e.n){while(dow+len<=6&&sameW(addD(ds,len),e.c,e.n))len++}
       var span=!cont&&len>1,nm=(e.p?'✓ ':'')+(c?c.name:'Lavoro');
-      var ch=mk('span','chip'+(jl||jr?' j':''),jl?(e.p?'✓':'\u00a0'):(span?nm+' · '+e.n:nm));ch.style.background=c?c.color:'#888';
+      var ch=mk('span','chip job'+(jl||jr?' j':'')+(span?' sp':''));ch.appendChild(mk('span','cn',jl?(e.p&&!cont?'✓':'\u00a0'):nm));ch.style.background=c?c.color:'#888';
       if(span){ch.style.position='relative';ch.style.zIndex='3';ch.style.width='calc('+len*100+'% + '+((len-1)*12)+'px)';ch.style.marginRight='0'}
       if(cont){ch.style.background='transparent';ch.style.boxShadow='none'}
       if(jl){ch.style.borderTopLeftRadius='0';ch.style.borderBottomLeftRadius='0';ch.style.marginLeft='-4px'}
       if(jr){ch.style.borderTopRightRadius='0';ch.style.borderBottomRightRadius='0';if(!span)ch.style.marginRight='-8px'}
       ch.onmouseenter=function(ev){tipShow(e,ev)};ch.onmousemove=tipMove;ch.onmouseleave=tipHide;
       cell.appendChild(ch);
-      if(e.n&&!span&&!cont){var dd=mk('span','cdi',e.n);ch.appendChild(dd);if(jl&&!e.p)ch.firstChild.textContent=''}});
+      if(e.n&&!cont)ch.appendChild(mk('span','cdi',e.n))});
     if(ws.length>2)cell.appendChild(mk('span','chip','+'+(ws.length-2)));
     var pe=persOn(ds),pmax=ws.length?1:2;pe.slice(0,pmax).forEach(function(q){var pc=mk('span','chip pchip',q.n);pc.title=q.n+(q.t1?' \u00b7 '+q.t1+(q.t2?'\u2013'+q.t2:''):'')+(q.note?'\n'+q.note:'');cell.appendChild(pc)});if(pe.length>pmax)cell.appendChild(mk('span','chip pchip','+'+(pe.length-pmax)));
     var sd=entries.filter(function(e){return e.d===ds&&e.t==='spesa'}),sw=sd.some(function(e){return e.w}),sg=sd.some(function(e){return !e.w});if(sd.length){cell.style.position='relative';var bg=mk('span','cbag');bg.setAttribute('aria-label','Spese');bg.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';bg.style.cssText='position:absolute;right:3px;bottom:2px;padding:2px;line-height:0;z-index:4;pointer-events:auto;color:'+(sw&&sg?'#8a1111':sw?'#a855f7':'#5b6070')+';opacity:.95';bg.onmouseenter=(function(l){return function(ev){tipSpese(l,ev)}})(sd);bg.onmousemove=tipMove;bg.onmouseleave=tipHide;cell.appendChild(bg)}
