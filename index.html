@@ -2841,8 +2841,32 @@ function renderTax(){
   c1.appendChild(mk('div','k','Totale')).style.marginTop='14px';c1.appendChild(tt);
   c1.appendChild(mk('div','hint',man>0?'Stima sull\u2019incassato '+tcfg.y+' inserito da te: '+eur.format(rev)+'.':'Stima su '+eur.format(rev)+' di lavori: '+eur.format(rp)+' gi\u00e0 incassati e '+eur.format(ru)+' ancora da incassare.'));
   T.appendChild(c1);
+  if(rev>0)taxSave(T,list,rp,ru,tot/rev);
   taxExtra(T);
 }
+function taxSave(T,list,rp,ru,pc){var y=tcfg.y,E=function(x){return eur.format(x)},P=(pc*100).toFixed(1).replace('.',','),acc=(company&&company.acc&&+company.acc[y])||0,need=rp*pc,diff=need-acc;
+  var c=mk('div','card');c.appendChild(mk('div','k','Accantonamento tasse '+y));
+  var hb=mk('div','');hb.style.cssText='display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:8px 0 2px';var big=mk('div','v out',P+'%');big.style.cssText='font-size:34px;font-weight:800';hb.appendChild(big);hb.appendChild(mk('div','hint','di ogni incasso va messo da parte'));c.appendChild(hb);
+  c.appendChild(mk('div','hint','Ogni 100 \u20ac che incassi: '+E(pc*100)+' per imposta e INPS, '+E(100-pc*100)+' restano a te.'));
+  var g=mk('div','grid');g.style.marginTop='12px';stat(g,'Da accantonare sull\u2019incassato',E(need),'out');stat(g,'Ti resta davvero',E(rp-need),'in');c.appendChild(g);
+  var sp=mk('div');sp.style.marginTop='10px';c.appendChild(sp);
+  taxRow(sp,'Incassato finora','Lavori segnati come pagati',E(rp),'in');
+  taxRow(sp,'Ancora da incassare','Quando arrivano, accantona '+E(ru*pc),E(ru),'');
+  // gia messo da parte
+  var bx=mk('div');bx.style.cssText='margin-top:14px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--bd) 35%,transparent)';
+  bx.appendChild(mk('div','k','Gi\u00e0 messo da parte (sul conto o salvadanaio tasse)'));var row=mk('div','row');row.style.cssText='gap:8px;margin-top:6px;align-items:center';
+  var i=document.createElement('input');i.type='number';i.step='0.01';i.min='0';i.inputMode='decimal';i.value=acc||'';i.placeholder='0,00';i.style.cssText='margin:0;flex:1;min-width:0';
+  var sb=mk('button','pri','Salva');sb.style.cssText='margin:0;flex:0 0 96px;height:44px';sb.style.setProperty('width','96px','important');i.style.setProperty('width','auto','important');sb.onclick=function(){var v=parseFloat(String(i.value).replace(',','.'));if(!company||typeof company!=='object')company={};if(!company.acc)company.acc={};if(v>0)company.acc[y]=Math.round(v*100)/100;else delete company.acc[y];save();renderTax();status('Accantonamento salvato')};
+  row.appendChild(i);row.appendChild(sb);bx.appendChild(row);
+  var st=mk('div','v '+(diff>0.5?'out':'in'),diff>0.5?'Ti mancano '+E(diff)+' da spostare':'Sei a posto'+(diff<-0.5?' (+'+E(-diff)+' in pi\u00f9)':''));st.style.cssText='font-weight:700;margin-top:10px;font-size:16px';bx.appendChild(st);c.appendChild(bx);
+  // mese per mese
+  var by={};list.forEach(function(e){var k=e.d.slice(0,7);by[k]=by[k]||{p:0,u:0};by[k][e.p?'p':'u']+=owed(e)});var ks=Object.keys(by).sort().reverse();
+  if(ks.length){var D=mk('details');D.style.marginTop='12px';var S=mk('summary','','Mese per mese');S.style.cssText='cursor:pointer;padding:8px 0;font-weight:600';D.appendChild(S);
+    var sc=mk('div','scroll'),Tb=mk('table','dtab'),h=mk('tr');['Mese','Lavori','Da accantonare','Ti resta','Stato'].forEach(function(t){h.appendChild(mk('th','',t))});Tb.appendChild(h);
+    ks.forEach(function(k){var r=by[k],t=r.p+r.u,tr=mk('tr');var m0=mk('td','',mname(k,{month:'long'}));m0.style.textTransform='capitalize';tr.appendChild(m0);tr.appendChild(mk('td','',E(t)));tr.appendChild(mk('td','out',E(t*pc)));tr.appendChild(mk('td','in',E(t-t*pc)));tr.appendChild(mk('td','',r.u>0.5?(r.p>0.5?'in parte da incassare':'da incassare'):'incassato'));Tb.appendChild(tr)});
+    sc.appendChild(Tb);D.appendChild(sc);c.appendChild(D)}
+  c.appendChild(mk('div','hint','Percentuale = tasse stimate '+y+' \u00f7 lavori dell\u2019anno (Doc Servizi escluso, \u00e8 gi\u00e0 netto). Cambia man mano che lavori: con pi\u00f9 incassi i contributi fissi pesano meno.'));
+  T.appendChild(c)}
 $('tSel').onchange=function(){tcfg.y=this.value;tsave();renderTax()};
 
 $('fab').onclick=function(){ov=true;$('date').value=sel||today;$('ps').value=sel||today;$('pe').value=sel||today;render();fillW(true);var o=$('s0');o.scrollTop=0};
