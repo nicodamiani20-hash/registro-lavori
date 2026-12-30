@@ -438,6 +438,9 @@ body:not(.v-pc) #sp>.dkpi{margin-bottom:12px}
 html body section#s3 .rbt button{font-size:15px!important;font-weight:600}
 
 .avg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.avd{margin:0!important;padding:6px 0!important;height:auto!important;display:flex;flex-direction:column;align-items:center;gap:1px;background:#1f8f55!important;border-color:#1f8f55!important;color:#fff!important;border-radius:10px!important}.avd .w{font-size:10px;opacity:.85;text-transform:capitalize}.avd b{font-size:15px}.avd.busy{background:#c0392b!important;border-color:#c0392b!important;color:#fff!important;opacity:.9;cursor:not-allowed}.avd.off{background:transparent!important;border:1px dashed var(--mut)!important;color:var(--mut)!important}
+
+#fchk .fck{padding:10px 0;border-top:1px solid var(--bd)}#fchk .fckt{display:flex;gap:10px;align-items:flex-start}#fchk .fckt .hint{margin:2px 0 0}
+#fchk .fcka{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}#fchk .fcka button{margin:0!important;width:auto!important;flex:0 0 auto;padding:6px 12px!important;font-size:12px!important;height:auto!important;min-height:0!important}
 </style>
 </head>
 <body>
@@ -545,6 +548,7 @@ html body section#s3 .rbt button{font-size:15px!important;font-weight:600}
       <button class="pri" id="rfic">Crea fattura in Fatture in Cloud</button>
     </div>
   </div>
+  <div class="card" id="fchk"></div>
   <div class="card" id="ficc"></div>
 </section>
 
@@ -1771,6 +1775,7 @@ try{(function(){var q=document.getElementById('splash'),v=document.getElementByI
 (function(){try{var l=document.createElement('link');l.rel='icon';l.id='fav1';l.href=coLogoSrc();document.head.appendChild(l);coIcon()}catch(e){}})();
 function isLastDay(){return addD(today,1).slice(0,7)!==today.slice(0,7)}
 function renderReady(){
+  try{fckRender()}catch(_){}
   $('rlogo').src=coLogoSrc();
   var R=$('rready');R.textContent='';
   var cur=today.slice(0,7),last=isLastDay(),ms={};
@@ -3325,6 +3330,50 @@ function gpRender(){
   btn('Annulla',function(){GPOPEN=false;gpRender()});
 }
 gpRender();
+
+/*CONTROLLO FATTURE*/
+var FCK={inv:null,at:'',busy:false,err:''};
+function fckNorm(t){return String(t||'').toLowerCase().replace(/s\.?r\.?l\.?|s\.?p\.?a\.?|s\.?n\.?c\.?|s\.?a\.?s\.?|srls/g,'').replace(/[^a-z0-9]/g,'')}
+function fckGroups(){var cur=today.slice(0,7),from=addD(today,-365).slice(0,7),G={};
+  entries.forEach(function(e){if(e.t!=='lavoro'||!e.c)return;var m=e.d.slice(0,7);if(m>cur||m<from)return;var c=cl(e.c);if(!c||/^\s*doc\b/i.test(c.name))return;var k=m+'|'+e.c;(G[k]=G[k]||{m:m,c:c,rows:[],tot:0}).rows.push(e);G[k].tot+=e.a+(e.s||0)+kmv(e)});
+  entries.forEach(function(e){if(e.t==='spesa'&&e.bill&&e.c){var k=e.d.slice(0,7)+'|'+e.c;if(G[k])G[k].tot+=e.a}});
+  return Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return a.m<b.m?1:a.m>b.m?-1:a.c.name.localeCompare(b.c.name)})}
+function fckMatch(g){var rs=g.rows,all=rs.every(function(x){return x.fi});if(all)return {st:'ok',how:'creata dall\u2019app'};
+  var inv=(FCK.inv||[]).filter(function(d){var en=d.entity||{};return (g.c.fic&&en.id===g.c.fic)||(fckNorm(en.name)&&(fckNorm(en.name).indexOf(fckNorm(g.c.name))>=0||fckNorm(g.c.name).indexOf(fckNorm(en.name))>=0))});
+  var dd=function(x){return x.d.slice(8)+'/'+x.d.slice(5,7)},found={},hit=null;
+  inv.forEach(function(d){var txt=(d.items_list||[]).map(function(i){return (i.name||'')+' '+(i.description||'')}).join(' ')+' '+(d.notes||'');rs.forEach(function(x){if(new RegExp('(^|\\D)'+dd(x).replace('/','\\/')+'(\\D|$)').test(txt)){found[x.id]=1;hit=hit||d}})});
+  rs.forEach(function(x){if(x.fi)found[x.id]=1});
+  var nf=rs.filter(function(x){return found[x.id]}).length;
+  if(nf===rs.length)return {st:'ok',d:hit};
+  if(!nf){var lim=addD(g.m+'-28',80);var am=inv.filter(function(d){return d.date>=g.m+'-01'&&d.date<=lim&&Math.abs((+d.amount_net||0)-g.tot)<=2.5})[0];if(am)return {st:'ok',d:am,how:'importo uguale'}}
+  var miss=rs.filter(function(x){return !found[x.id]}),paid=miss.every(function(x){return x.p}),mt=miss.reduce(function(a,x){return a+x.a+(x.s||0)+kmv(x)},0);
+  return {st:nf?'part':(paid?'paid':'todo'),miss:miss,mt:nf?mt:g.tot,d:hit,paid:paid}}
+async function fckLoad(){var f=(company&&company.fic)||{};if(!ficOn()||!f.cid)throw {message:'Collega prima Fatture in Cloud (scheda qui sotto)'};
+  var from=addD(today,-400),out=[],pg=1,q=encodeURIComponent("date >= '"+from+"'");
+  while(pg<=10){var r=await ficCall('get','/c/'+f.cid+'/issued_documents?type=invoice&fieldset=detailed&per_page=100&page='+pg+'&sort=-date&q='+q);var d=(r&&r.data)||[];out=out.concat(d);if(!r||!r.last_page||pg>=r.last_page)break;pg++}
+  return out}
+function fckRender(){var C=$('fchk');if(!C)return;C.textContent='';
+  var hd=mk('div','row');hd.style.cssText='display:flex;align-items:center;gap:10px';var tt=mk('div','k','Controllo fatture');tt.style.cssText='flex:1;margin:0';hd.appendChild(tt);
+  var bt=mk('button','pri',FCK.busy?'Controllo\u2026':(FCK.inv?'Ricontrolla':'Controlla'));bt.style.setProperty('width','auto','important');bt.style.padding='8px 14px';bt.disabled=FCK.busy;
+  bt.onclick=async function(){FCK.busy=true;FCK.err='';fckRender();try{FCK.inv=await fckLoad();FCK.at=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}catch(e){FCK.err=ficErr(e)}FCK.busy=false;fckRender()};hd.appendChild(bt);C.appendChild(hd);
+  if(FCK.err){var er=mk('div','hint','\u26a0\ufe0f '+FCK.err);er.style.color='var(--out)';C.appendChild(er)}
+  if(!FCK.inv){C.appendChild(mk('div','hint','Confronta i lavori degli ultimi 12 mesi con le fatture emesse in Fatture in Cloud e ti dice cosa resta da fatturare.'));return}
+  var G=fckGroups().map(function(g){g.r=fckMatch(g);return g}),todo=G.filter(function(g){return g.r.st!=='ok'}),ok=G.filter(function(g){return g.r.st==='ok'});
+  var tot=todo.reduce(function(a,g){return a+g.r.mt},0);
+  var sm=mk('div','');sm.style.cssText='margin:10px 0 4px';var big=mk('div','v '+(tot>0?'out':'in'),tot>0?eur.format(tot)+' da fatturare':'Tutto fatturato');big.style.cssText='font-size:24px;font-weight:800';sm.appendChild(big);
+  sm.appendChild(mk('div','hint',FCK.inv.length+' fatture lette da Fatture in Cloud alle '+FCK.at+' \u00b7 '+ok.length+' rendiconti gi\u00e0 fatturati'));C.appendChild(sm);
+  var lab={todo:['Da fatturare','mid'],paid:['Pagato ma senza fattura','late'],part:['Fatturato in parte','mid']};
+  ['paid','todo','part'].forEach(function(st){var L=todo.filter(function(g){return g.r.st===st});if(!L.length)return;var h=mk('div','k',lab[st][0]+' ('+L.length+')');h.style.cssText='margin:14px 2px 4px;color:'+(st==='paid'?'var(--out)':'');C.appendChild(h);
+    L.forEach(function(g){var r=mk('div','fck');var top=mk('div','fckt');var dot=mk('span');dot.style.cssText='width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px;background:'+g.c.color;top.appendChild(dot);
+      var l=mk('div','');l.style.cssText='flex:1;min-width:0';var t=mk('div','',g.c.name+' \u00b7 '+mname(g.m,{month:'long',year:'numeric'}));t.style.cssText='font-weight:600;text-transform:capitalize';l.appendChild(t);
+      var ds=(g.r.miss||g.rows).map(function(x){return +x.d.slice(8)});l.appendChild(mk('div','hint',(st==='part'?'Mancano i giorni ':'Giorni ')+ds.join(', ')+(g.r.d&&st==='part'?' \u00b7 fattura n. '+g.r.d.number+' del '+fdt(g.r.d.date):'')+(st==='paid'?' \u00b7 segnati come pagati':'')));top.appendChild(l);
+      var am=mk('b','out',eur.format(g.r.mt));am.style.whiteSpace='nowrap';top.appendChild(am);r.appendChild(top);var ac=mk('div','fcka');r.appendChild(ac);
+      var op=mk('button','','Apri rendiconto');op.onclick=function(){NF=false;RG=null;clearRange();month=g.m;fillRSel();$('rSel').value=g.c.id;renderRecap();var rc=$('rt');if(rc)rc.scrollIntoView({behavior:'smooth',block:'start'})};ac.appendChild(op);
+      var mf=mk('button','','Gi\u00e0 fatturata');mf.title='Segna questi giorni come fatturati (es. fattura fatta fuori da Fatture in Cloud)';mf.onclick=function(){askConfirm('Segnare come fatturati?',[g.c.name+' \u00b7 '+mname(g.m,{month:'long',year:'numeric'}),(g.r.miss||g.rows).length+' giorni'],function(){(g.r.miss||g.rows).forEach(function(x){x.fi=x.fi||'man'});save();fckRender()})};ac.appendChild(mf);
+      C.appendChild(r)})});
+  if(ok.length){var D=mk('details');D.style.marginTop='12px';var S=mk('summary','','Gi\u00e0 fatturati ('+ok.length+')');S.style.cssText='cursor:pointer;padding:6px 0;font-weight:600';D.appendChild(S);
+    ok.forEach(function(g){var r=mk('div','it');r.appendChild(mk('span','',g.c.name+' \u00b7 '+mname(g.m,{month:'short',year:'numeric'})));r.appendChild(mk('span','hint',g.r.d?'n. '+g.r.d.number+' del '+fdt(g.r.d.date)+(g.r.how?' ('+g.r.how+')':''):(g.r.how||'')));D.appendChild(r)});C.appendChild(D)}
+  C.appendChild(mk('div','hint','Un rendiconto \u00e8 \u201cfatturato\u201d se la fattura \u00e8 stata creata dall\u2019app, se una fattura dello stesso cliente riporta le date dei giorni (es. 07/12) oppure ha lo stesso importo nei due mesi successivi. Doc Servizi \u00e8 escluso.'))}
 /*FIC*/function ficOn(){var g=company&&company.gp;return !!(g&&g.u&&g.k)}
 async function ficCall(m,p,b){var j=await window.__pxCall({fic:{m:m,p:p,b:b||null}});
   if(j.s===412)throw {code:'fic_notoken',message:'Token di Fatture in Cloud non salvato'};
