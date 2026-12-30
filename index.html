@@ -443,22 +443,20 @@ html body section#s3 .rbt button{font-size:15px!important;font-weight:600}
 #fchk .fck{padding:10px 0;border-top:1px solid var(--bd)}#fchk .fckt{display:flex;gap:10px;align-items:flex-start}#fchk .fckt .hint{margin:2px 0 0}
 #fchk .fcka{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}#fchk .fcka button{margin:0!important;width:auto!important;flex:0 0 auto;padding:6px 12px!important;font-size:12px!important;height:auto!important;min-height:0!important}
 /*BARRA MESI PC*/
-#mstrip,#mtoday{display:none}
-html body.v-pc #sumcard .nav{justify-content:flex-start;gap:6px}
-html body.v-pc #sumcard .nav b{order:2;font-size:26px;line-height:1.1;margin:0 auto 0 10px;text-align:left;white-space:nowrap}
-html body.v-pc #sumcard .nav #prev,html body.v-pc #sumcard .nav #next{width:38px;height:38px;margin:0;font-size:24px!important;border-radius:50%!important}
-html body.v-pc #sumcard .nav #next{order:1}
-html body.v-pc #mstrip{order:3;display:flex;gap:2px}
-html body.v-pc #mstrip button,html body.v-pc #sumcard .nav #mtoday{width:auto;height:36px;margin:0;padding:0 11px;font-size:14px!important;line-height:1;font-weight:600;border-radius:10px!important}
-html body.v-pc #mstrip button{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--mut)!important}
+html body.calv.v-pc main{max-width:1240px;padding:16px 32px 90px}
+#mstrip{display:none}
+html body.v-pc #sumcard .nav{display:block}
+html body.v-pc #sumcard .nav>b,html body.v-pc #sumcard .nav>button{display:none}
+html body.v-pc #mstrip{display:flex;align-items:center;gap:2px;padding:5px;border:1px solid color-mix(in srgb,var(--tx) 11%,transparent);border-radius:16px;background:color-mix(in srgb,var(--card) 90%,transparent)}
+html body.v-pc #mstrip button{flex:1 1 0;min-width:0;width:auto;height:auto;margin:0;padding:10px 4px;font-size:15px!important;line-height:1.2;font-weight:600;border:0!important;border-radius:11px!important;background:transparent!important;box-shadow:none!important;color:var(--mut)!important}
 html body.v-pc #mstrip button:hover{background:color-mix(in srgb,var(--tx) 8%,transparent)!important;color:var(--tx)!important}
 html body.v-pc #mstrip button.now{color:var(--ac)!important}
 html body.v-pc #mstrip button.on{background:var(--ac)!important;color:var(--ac2)!important}
-html body.v-pc #sumcard .nav #mtoday{order:4;display:block;margin-left:8px}
-html body.v-pc #sumcard .nav #mtoday:disabled{opacity:.4;cursor:default}
-html body.v-pc #sumcard .nav button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-html body.v-pc.calv #sumcard{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:2px 18px;margin-bottom:10px}
-@media(max-width:1099px){html body.v-pc #mstrip{display:none}}
+html body.v-pc #mstrip button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#mstrip .yr{display:flex;align-items:center;flex:none;margin-right:6px;padding-right:8px;border-right:1px solid color-mix(in srgb,var(--tx) 14%,transparent)}
+#mstrip .yr span{font-size:16px;font-weight:800;padding:0 4px;color:var(--tx)}
+html body.v-pc #mstrip .yr button{flex:none;width:32px;padding:10px 0;color:var(--tx)!important}
+html body.v-pc.calv #sumcard{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;max-width:1176px;margin:0 auto 12px}
 /*BARRA PAGINE PC*/
 #bmore,#tmore{display:none}
 html body.v-pc .tabs{gap:2px!important;padding:5px!important;overflow:visible!important;top:8px;border:1px solid color-mix(in srgb,var(--tx) 11%,transparent)!important;border-radius:16px;background:color-mix(in srgb,var(--card) 90%,transparent)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
@@ -482,7 +480,7 @@ html body #tmore button.on{background:var(--ac)!important;color:var(--ac2)!impor
 <div class="tabs"><button id="b1" class="on">Calendario</button><button id="b3">Rendiconto</button><button id="b4">Spese</button><button id="b5">Fatturato</button><button id="b6">Insoluti</button><button id="b7">Tasse</button><button id="b11">F24</button><button id="b2">Clienti</button><button id="b10">Categorie spese</button><button id="b8">Email</button><button id="b13">Allegati</button><button id="b14">Luoghi</button><button id="b16">Documenti</button><button id="b12">Importa Excel</button><button id="b9">Backup</button><button id="b15">Anagrafica</button><button id="bmore" aria-haspopup="true" aria-expanded="false">Altro ▾</button></div>
 
 <div class="card" id="sumcard">
-  <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><b id="mlabel"></b><button id="next" aria-label="Mese successivo">›</button><div id="mstrip"></div><button id="mtoday">Oggi</button></div>
+  <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><b id="mlabel"></b><button id="next" aria-label="Mese successivo">›</button><div id="mstrip"></div></div>
   <div id="sline"></div>
   <div class="grid" id="sgrid">
     <div><div class="k">Entrate (lavori)</div><div class="v in" id="sin">—</div></div>
@@ -2222,9 +2220,9 @@ function setAmt(selId,amtId){var c=cl(+$(selId).value);if(c)$(amtId).value=c.rat
 function setType(t){type=t;$('pcard').style.display=t==='lavoro'?'':'none';$('s0').classList.toggle('tsp',t==='spesa');$('tSpesa').className=t==='spesa'?'on':'';$('tLavoro').className=t==='lavoro'?'on':'';$('swrap').style.display=t==='spesa'?'':'none';$('cwrap').style.display=t==='lavoro'?'':'none';$('sup').style.display=t==='lavoro'?'':'none';$('supn').style.display=t==='lavoro'?'':'none';$('km').style.display=t==='lavoro'?'':'none';if(window.__kw1)window.__kw1.style.display=t==='lavoro'?'':'none';$('desc').placeholder=t==='lavoro'?'Descrizione del lavoro (es. montaggio palco)':'Descrizione (facoltativa)';$('add').textContent=t==='spesa'?'Aggiungi spesa':'Aggiungi lavoro';if(t==='lavoro')setAmt('cSel','amt');else $('amt').value=''}
 function shift(n){var p=month.split('-'),d=new Date(+p[0],+p[1]-1+n,1);month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);sel=null;render()}
 function mgo(m){var a=m.split('-'),b=month.split('-');shift((+a[0]-+b[0])*12+(+a[1]-+b[1]))}
-function mstrip(){var S=$('mstrip'),y=month.slice(0,4),c=today.slice(0,7);S.textContent='';$('mtoday').disabled=month===c;
+function mstrip(){var S=$('mstrip'),y=month.slice(0,4),c=today.slice(0,7);S.textContent='';
+  var Y=mk('div','yr'),yb=function(t,l,n){var b=mk('button','',t);b.setAttribute('aria-label',l);b.title=l;b.onclick=function(){shift(n)};Y.appendChild(b)};yb('\u2039','Anno precedente',-12);Y.appendChild(mk('span','',y));yb('\u203a','Anno successivo',12);S.appendChild(Y);
   for(var i=1;i<=12;i++)(function(m){var n=mname(m,{month:'short'}),b=mk('button',m===month?'on':m===c?'now':'',n.charAt(0).toUpperCase()+n.slice(1));b.setAttribute('aria-label',mname(m,{month:'long',year:'numeric'}));b.onclick=function(){if(m!==month)mgo(m)};S.appendChild(b)})(y+'-'+String(i).padStart(2,'0'))}
-$('mtoday').onclick=function(){mgo(today.slice(0,7))};
 $('prev').onclick=function(){shift(-1)};$('next').onclick=function(){shift(1)};
 try{var rt0=+sessionStorage.getItem('rl_tab');if(rt0>1){sessionStorage.removeItem('rl_tab');setTimeout(function(){var bb=$('b'+rt0);if(bb)bb.click()},50)}else sessionStorage.removeItem('rl_tab')}catch(e){}
 [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].forEach(function(n){$('b'+n).onclick=function(){tab=n;if(n===13)amon=null;if(n!==15&&n!==16)CO.un=false;clearRange();month=today.slice(0,7);ysp=+today.slice(0,4);cyr=today.slice(0,4);dsel=today.slice(0,4);usel=today.slice(0,4);tcfg.y=today.slice(0,4);sel=null;render();if(n===15)renderCo();if(n===8){gpRender();if(!mailLoaded)loadMail()}}});
